@@ -180,3 +180,26 @@ tbody tr:hover { background: var(--bg-canvas); }
   .compare { grid-template-columns: 1fr 1fr 1fr; }
   h1 { font: 600 var(--text-h2) var(--font-display); }
 }
+
+/* ---------- Lock screen ---------- */
+.lock { min-height: 70vh; display: grid; place-items: center; }
+.lock-card { width: min(440px, 100%); padding: var(--s6); display: flex; flex-direction: column; gap: var(--s4); }
+
+/* ---------- Audit drawer ---------- */
+.expand-row td { background: var(--bg-canvas); padding: 0; }
+.trail { padding: var(--s4) var(--s5) var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+.trail table th, .trail table td { padding: 8px 12px; }
+.row-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.row-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chev { transition: transform var(--dur-fast) var(--ease-standard); display: inline-flex; transform: rotate(-90deg); }
+.chev[data-open="true"] { transform: none; }
+
+/* ---------- Settings ---------- */
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4); align-items: center; padding: var(--s4) var(--s5); border-bottom: 1px solid var(--line); }
+.setting:last-child { border-bottom: 0; }
+.setting p { color: var(--text-secondary); font-size: 14px; line-height: 20px; margin-top: 2px; }
+.meter-bar { height: 4px; background: var(--bg-raised); border-radius: 2px; overflow: hidden; }
+.meter-bar i { display: block; height: 100%; transition: width var(--dur-base) var(--ease-standard); }
+
+/* ---------- Mapper ---------- */
+.mapper { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s4); }

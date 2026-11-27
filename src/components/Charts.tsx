@@ -1,18 +1,20 @@
 "use client";
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fmtDate, fmtSigned, fmtUsd } from "@/lib/format";
+import { fmtDate, fmtSignedMoney, fmtUsd } from "@/lib/format";
+import type { Currency } from "@/lib/fx";
 import { useChartColors } from "./useChartColors";
 
 const axis = (c: string) => ({ stroke: c, fontSize: 12, tickLine: false, axisLine: false, fontFamily: "var(--font-mono)" });
 const shortDate = (d: string | number) => new Date(d).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
-const compactUsd = (v: number) => {
+const compactMoney = (sym: string) => (v: number) => {
   const a = Math.abs(v);
-  const body = a >= 1000 ? `$${(a / 1000).toFixed(a >= 10_000 ? 0 : 1)}k` : `$${Math.round(a)}`;
+  const body = a >= 1e7 && sym === "₹" ? `${sym}${(a / 1e7).toFixed(1)}Cr` : a >= 1e5 && sym === "₹" ? `${sym}${(a / 1e5).toFixed(1)}L` : a >= 1000 ? `${sym}${(a / 1000).toFixed(a >= 10_000 ? 0 : 1)}k` : `${sym}${Math.round(a)}`;
   return v < 0 ? `−${body}` : body;
 };
+const compactUsd = compactMoney("$");
 const timeAxis = { dataKey: "t", type: "number" as const, scale: "time" as const, domain: ["dataMin", "dataMax"] as [string, string] };
 
-export function RealizedChart({ data }: { data: { date: string; cumulative: number }[] }) {
+export function RealizedChart({ data, currency = "USD" }: { data: { date: string; cumulative: number }[]; currency?: Currency }) {
   const c = useChartColors();
   // Start from zero so the first step is visible
   const series = (data.length ? [{ date: data[0].date, cumulative: 0 }, ...data] : []).map((d) => ({ ...d, t: Date.parse(d.date) }));
@@ -30,7 +32,7 @@ export function RealizedChart({ data }: { data: { date: string; cumulative: numb
           </defs>
           <CartesianGrid stroke={c["--line"]} vertical={false} />
           <XAxis {...timeAxis} tickFormatter={shortDate} {...axis(c["--text-secondary"])} minTickGap={56} />
-          <YAxis tickFormatter={compactUsd} {...axis(c["--text-secondary"])} width={56} />
+          <YAxis tickFormatter={compactMoney(currency === "INR" ? "₹" : "$")} {...axis(c["--text-secondary"])} width={64} />
           <ReferenceLine y={0} stroke={c["--text-secondary"]} strokeOpacity={0.5} />
           <Tooltip
             cursor={{ stroke: c["--text-secondary"], strokeDasharray: "3 3" }}
@@ -38,7 +40,7 @@ export function RealizedChart({ data }: { data: { date: string; cumulative: numb
               active && payload?.length ? (
                 <div className="tip">
                   <div className="muted">{fmtDate(new Date(payload[0].payload.t).toISOString())}</div>
-                  <div className="mono">{fmtSigned(Number(payload[0].value))} realized</div>
+                  <div className="mono">{fmtSignedMoney(Number(payload[0].value), currency)} realized</div>
                 </div>
               ) : null
             }

@@ -25,14 +25,40 @@ export interface Tx {
   note?: string;
   /** e.g. tx hash for on-chain entries */
   ref?: string;
+  /** Import batch this entry came from (for one-click undo) */
+  batchId?: string;
+  /** Where priceUsd came from when it wasn't in the source file */
+  priceSource?: "filled";
 }
+
+export type CostMethod = "fifo" | "lifo" | "hifo" | "avg";
 
 export interface Lot {
   asset: string;
   acquiredAt: string;
   amount: number; // remaining units
   costPerUnit: number; // USD, includes acquisition fee
+  /** USD per unit without the acquisition fee (India allows only this as cost) */
+  grossPerUnit: number;
   sourceTxId: string;
+}
+
+/** One lot (or part of a lot) consumed by a sale: the audit trail */
+export interface LotMatch {
+  lotTxId: string;
+  acquiredAt: string;
+  amount: number;
+  /** Cost including acquisition fee, USD */
+  cost: number;
+  /** Cost without fee, USD */
+  grossCost: number;
+  /** Share of the sale's net proceeds, USD */
+  proceeds: number;
+  /** Share of the sale's gross proceeds (before sale fee), USD */
+  grossProceeds: number;
+  gain: number;
+  holdingDays: number;
+  term: "short" | "long";
 }
 
 export interface Disposal {
@@ -43,11 +69,16 @@ export interface Disposal {
   proceeds: number;
   costBasis: number;
   gain: number;
-  /** Days held, for the earliest lot consumed */
+  /** Days held, for the oldest lot consumed */
   holdingDays: number;
-  term: "short" | "long";
+  term: "short" | "long" | "mixed";
   /** Units sold that had no matching lot (basis treated as 0) */
   unmatched: number;
+  /** Which lots this sale used */
+  matches: LotMatch[];
+  /** Sale price per unit before fees, USD */
+  priceUsd: number;
+  feeUsd: number;
 }
 
 export interface Holding {
@@ -58,6 +89,7 @@ export interface Holding {
 }
 
 export interface FifoResult {
+  method: CostMethod;
   disposals: Disposal[];
   holdings: Holding[];
   openLots: Lot[];

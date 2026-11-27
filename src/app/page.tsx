@@ -1,14 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { RealizedChart } from "@/components/Charts";
 import { Icon } from "@/components/Icon";
 import { Asset, Gain, PageHead, Panel, Stat } from "@/components/ui";
+import { useMoney } from "@/components/useMoney";
 import { useSpot } from "@/components/useSpot";
 import { disposalsToCsv, holdingsToCsv } from "@/lib/csv";
-import { unrealized } from "@/lib/fifo";
-import { fmtAmt, fmtDate, fmtPct, fmtSigned, fmtUsd } from "@/lib/format";
+import { compareMethods, METHOD_LABEL, unrealized } from "@/lib/fifo";
+import { fmtAmt, fmtDate, fmtMoney, fmtPct, fmtSignedMoney } from "@/lib/format";
+import { fyOf, indiaReport, scheduleVdaCsv } from "@/lib/india";
 import { useLedger } from "@/lib/store";
+import type { CostMethod, Disposal } from "@/lib/types";
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
@@ -18,18 +21,42 @@ function download(name: string, text: string) {
 }
 
 export default function Overview() {
-  const { txs, ready, fifo, loadSample } = useLedger();
+  const { txs, fifo, loadSample, settings, setSettings, rates, ratesSource } = useLedger();
+  const { money, signed, conv, currency } = useMoney();
   const spot = useSpot(fifo.holdings.map((h) => h.asset));
   const u = useMemo(() => unrealized(fifo.holdings, spot.prices), [fifo.holdings, spot.prices]);
-  const years = [...new Set(fifo.disposals.map((d) => d.disposedAt.slice(0, 4)))].sort();
+  const [open, setOpen] = useState<string | null>(null);
+  const [showCompare, setShowCompare] = useState(false);
+  const india = settings.region === "india";
 
-  if (!ready) return null;
+  const fys = useMemo(() => [...new Set(fifo.disposals.map((d) => fyOf(d.disposedAt)))].sort().reverse(), [fifo.disposals]);
+  const [fyPick, setFy] = useState<string | null>(null);
+  const fy = fyPick ?? fys[0] ?? fyOf(new Date().toISOString());
+  const report = useMemo(() => (india ? indiaReport(fifo.disposals, rates, fy) : null), [india, fifo.disposals, rates, fy]);
+  const comparison = useMemo(() => (showCompare ? compareMethods(txs) : []), [showCompare, txs]);
+
+  // Realized gain in display currency: per lot, cost at its acquisition date and proceeds at the sale date
+  const gainOf = (d: Disposal) => (currency === "USD" ? d.gain : d.matches.reduce((s, m) => s + conv(m.proceeds, d.disposedAt)! - conv(m.cost, m.acquiredAt)!, 0));
+  const realized = fifo.disposals.reduce((s, d) => s + gainOf(d), 0);
+  const series = useMemo(() => {
+    let c = 0;
+    const out: { date: string; cumulative: number }[] = [];
+    for (const d of fifo.disposals) {
+      c += gainOf(d);
+      const date = d.disposedAt.slice(0, 10);
+      if (out.at(-1)?.date === date) out.at(-1)!.cumulative = c;
+      else out.push({ date, cumulative: c });
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fifo.disposals, currency, rates]);
+
   if (!txs.length) {
     return (
       <div className="panel empty rise">
         <span className="label">Ledgerline</span>
         <h2>Every trade, one ledger, real gains.</h2>
-        <p>Import an exchange CSV or an Ethereum wallet. Ledgerline matches every sale to the coins you bought first (FIFO) and shows what you actually made.</p>
+        <p>Import an exchange CSV or an Ethereum wallet. Ledgerline matches every sale to the coins it came from, under the method you choose, and shows what you actually made. Your data stays in this browser, encrypted if you turn on the vault.</p>
         <div className="actions">
           <button className="btn btn-primary kern-cut" onClick={loadSample}>
             <Icon name="bolt" size={16} /> Load sample portfolio
@@ -43,24 +70,116 @@ export default function Overview() {
   }
 
   const total = u.value || 1;
+  const valueNow = conv(u.value);
+  const basisNow = currency === "USD" ? u.basis : fifo.openLots.filter((l) => spot.prices[l.asset] != null).reduce((s, l) => s + conv(l.amount * l.costPerUnit, l.acquiredAt)!, 0);
+  const unreal = valueNow != null ? valueNow - basisNow : undefined;
+
   return (
     <div className="stack-lg">
       <PageHead
         title="Overview"
-        sub="Gains use FIFO cost basis. Figures are estimates, not tax advice."
+        sub={`${METHOD_LABEL[settings.method]}${currency === "INR" ? ` · INR at ECB reference rates${ratesSource === "live" ? "" : " (bundled)"}` : ""}. Estimates, not tax advice.`}
         actions={
-          <button className="btn btn-ghost" onClick={() => download(`ledgerline-disposals.csv`, disposalsToCsv(fifo.disposals))} disabled={!fifo.disposals.length}>
-            <Icon name="download" size={16} /> Export tax CSV
-          </button>
+          <>
+            <label className="sr-only" htmlFor="method">Cost-basis method</label>
+            <select id="method" className="select" style={{ width: "auto" }} value={settings.method} onChange={(e) => setSettings({ method: e.target.value as CostMethod })}>
+              {(Object.keys(METHOD_LABEL) as CostMethod[]).map((m) => (
+                <option key={m} value={m}>{METHOD_LABEL[m]}</option>
+              ))}
+            </select>
+            <button className="btn btn-ghost" onClick={() => setShowCompare((s) => !s)} aria-expanded={showCompare}>
+              <Icon name="bars" size={16} /> Compare methods
+            </button>
+            <button className="btn btn-ghost" onClick={() => download(`ledgerline-disposals-${settings.method}.csv`, disposalsToCsv(fifo.disposals))} disabled={!fifo.disposals.length}>
+              <Icon name="download" size={16} /> Gains CSV
+            </button>
+          </>
         }
       />
 
       <div className="grid grid-4">
-        <Stat className="rise" label="Realized gain" value={fmtSigned(fifo.realizedGain)} signed={fifo.realizedGain} sub={`Short ${fmtSigned(fifo.shortTermGain)} · Long ${fmtSigned(fifo.longTermGain)}`} />
-        <Stat className="rise rise-2" label="Unrealized gain" value={fmtSigned(u.pnl)} signed={u.pnl} sub={u.basis ? `${fmtPct((u.pnl / u.basis) * 100)} on ${fmtUsd(u.basis, true)} cost` : "No priced holdings"} />
-        <Stat className="rise rise-3" label="Holdings value" value={fmtUsd(u.value, true)} sub={spot.loading ? "Fetching prices…" : spot.source === "live" ? "Live prices · CoinGecko" : "Snapshot prices"} />
-        <Stat className="rise rise-4" label="Income · fees" value={fmtUsd(fifo.income)} sub={`${fmtUsd(fifo.feesPaid)} paid in fees`} />
+        <Stat className="rise" label="Realized gain" value={fmtSignedMoney(realized, currency)} signed={realized} sub={currency === "USD" ? `Short ${signed(fifo.shortTermGain)} · Long ${signed(fifo.longTermGain)}` : `${fifo.disposals.length} sales`} />
+        <Stat className="rise rise-2" label="Unrealized gain" value={fmtSignedMoney(unreal, currency)} signed={unreal} sub={basisNow ? `${fmtPct(((unreal ?? 0) / basisNow) * 100)} on ${fmtMoney(basisNow, currency, true)} cost` : "No priced holdings"} />
+        <Stat className="rise rise-3" label="Holdings value" value={money(u.value, undefined, true)} sub={spot.loading ? "Fetching prices…" : spot.source === "live" ? "Live prices · CoinGecko" : "Snapshot prices"} />
+        <Stat className="rise rise-4" label="Income · fees" value={money(fifo.income)} sub={`${money(fifo.feesPaid)} paid in fees`} />
       </div>
+
+      {showCompare && (
+        <Panel title="Same trades, four methods" right={<span className="small muted">Realized, all years, USD</span>} flush>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th className="num">Realized</th>
+                  <th className="num">Gains</th>
+                  <th className="num">Losses</th>
+                  <th className="num">Cost left in holdings</th>
+                  <th><span className="sr-only">Use</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.map((c) => (
+                  <tr key={c.method}>
+                    <td>{METHOD_LABEL[c.method]} {c.method === settings.method && <span className="badge badge-accent">In use</span>}</td>
+                    <td className="num"><Gain value={c.realized}>{fmtSignedMoney(c.realized)}</Gain></td>
+                    <td className="num">{fmtMoney(c.gains)}</td>
+                    <td className="num">{fmtMoney(c.losses)}</td>
+                    <td className="num">{fmtMoney(c.remainingBasis)}</td>
+                    <td>{c.method !== settings.method && <button className="btn btn-quiet btn-sm" onClick={() => setSettings({ method: c.method })}>Use</button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="small muted" style={{ padding: "12px 20px" }}>
+            The total cost is the same under every method; it only moves between this year&apos;s sales and what you still hold. Which methods are allowed depends on your country. Ask a tax professional before switching.
+          </p>
+        </Panel>
+      )}
+
+      {report && (
+        <Panel
+          title={`India · VDA tax, FY ${report.fy}`}
+          right={
+            <div className="actions">
+              <select className="select" style={{ width: "auto", height: 34 }} value={fy} onChange={(e) => setFy(e.target.value)} aria-label="Financial year">
+                {(fys.length ? fys : [fy]).map((f) => <option key={f} value={f}>FY {f}</option>)}
+              </select>
+              <button className="btn btn-ghost btn-sm" disabled={!report.rows.length} onClick={() => download(`schedule-vda-FY${report.fy}.csv`, scheduleVdaCsv(report.rows))}>
+                <Icon name="download" size={14} /> Schedule VDA CSV
+              </button>
+            </div>
+          }
+        >
+          <div className="grid grid-4" style={{ gap: 0 }}>
+            <div className="stat" style={{ padding: "0 20px 0 0" }}>
+              <span className="label">Taxable income</span>
+              <span className="stat-value">{fmtMoney(report.taxableInr, "INR", true)}</span>
+              <span className="stat-sub">Sum of gains only</span>
+            </div>
+            <div className="stat" style={{ padding: "0 20px" }}>
+              <span className="label">Tax at 30%</span>
+              <span className="stat-value">{fmtMoney(report.taxAt30Inr, "INR", true)}</span>
+              <span className="stat-sub">Plus surcharge and cess as applicable</span>
+            </div>
+            <div className="stat" style={{ padding: "0 20px" }}>
+              <span className="label">Losses not allowed</span>
+              <span className={`stat-value ${report.ignoredLossInr < 0 ? "down" : ""}`}>{fmtMoney(report.ignoredLossInr, "INR", true)}</span>
+              <span className="stat-sub">Net result {fmtSignedMoney(report.netInr, "INR")}</span>
+            </div>
+            <div className="stat" style={{ padding: "0 0 0 20px" }}>
+              <span className="label">1% TDS (estimate)</span>
+              <span className="stat-value">{fmtMoney(report.tdsEstimateInr, "INR", true)}</span>
+              <span className="stat-sub">Check Form 26AS for actual</span>
+            </div>
+          </div>
+          <p className="small muted" style={{ marginTop: 16 }}>
+            Under s.115BBH each transfer stands alone: only the cost of acquisition is deducted (fees aren&apos;t), and a loss counts as nil. It can&apos;t reduce gains on other coins or be carried forward.
+            Cost is converted at the rate on the buy date, sale value at the rate on the sale date. {report.rows.some((r) => r.rateGap) && "Some dates fall outside the loaded rates; check those rows."}
+          </p>
+        </Panel>
+      )}
 
       {fifo.warnings.length > 0 && (
         <div className="notice notice-warn" role="status">
@@ -68,17 +187,16 @@ export default function Overview() {
           <div>
             <strong>{fifo.warnings.length} {fifo.warnings.length > 1 ? "items need" : "item needs"} a look</strong>
             <ul>
-              {fifo.warnings.slice(0, 4).map((w) => (
-                <li key={w}>{w}</li>
-              ))}
+              {fifo.warnings.slice(0, 4).map((w) => <li key={w}>{w}</li>)}
             </ul>
+            {fifo.warnings.some((w) => /no price/.test(w)) && <Link href="/ledger">Fill missing prices on the Ledger page</Link>}
           </div>
         </div>
       )}
 
       <div className="grid grid-main">
-        <Panel title="Realized gain over time" right={<span className="small muted">{fifo.disposals.length} disposals</span>}>
-          {fifo.realizedSeries.length ? <RealizedChart data={fifo.realizedSeries} /> : <p className="muted">No sales yet. Gains appear here once you sell.</p>}
+        <Panel title="Realized gain over time" right={<span className="small muted">{fifo.disposals.length} sales</span>}>
+          {series.length ? <RealizedChart data={series} currency={currency} /> : <p className="muted">No sales yet. Gains appear here once you sell.</p>}
         </Panel>
         <Panel title="Allocation">
           <div className="stack">
@@ -126,10 +244,10 @@ export default function Overview() {
                 <tr key={h.asset}>
                   <td><Asset ticker={h.asset} /></td>
                   <td className="num">{fmtAmt(h.amount)}</td>
-                  <td className="num">{fmtUsd(h.avgCost)}</td>
-                  <td className="num">{fmtUsd(h.price)}</td>
-                  <td className="num">{fmtUsd(h.value)}</td>
-                  <td className="num"><Gain value={h.pnl}>{fmtSigned(h.pnl)}</Gain></td>
+                  <td className="num">{money(h.avgCost)}</td>
+                  <td className="num">{money(h.price)}</td>
+                  <td className="num">{money(h.value)}</td>
+                  <td className="num"><Gain value={h.pnl}>{signed(h.pnl)}</Gain></td>
                 </tr>
               ))}
             </tbody>
@@ -137,7 +255,7 @@ export default function Overview() {
         </div>
       </Panel>
 
-      <Panel title="Disposals" right={<span className="small muted">{years.join(", ")}</span>} flush>
+      <Panel title="Sales" right={<span className="small muted">Click a sale to see which lots it used</span>} flush>
         <div className="table-wrap">
           <table>
             <thead>
@@ -152,17 +270,63 @@ export default function Overview() {
               </tr>
             </thead>
             <tbody>
-              {[...fifo.disposals].reverse().map((d) => (
-                <tr key={d.txId}>
-                  <td className="mono">{fmtDate(d.disposedAt)}</td>
-                  <td><Asset ticker={d.asset} /></td>
-                  <td className="num">{fmtAmt(d.amount)}</td>
-                  <td className="num">{fmtUsd(d.proceeds)}</td>
-                  <td className="num">{fmtUsd(d.costBasis)}</td>
-                  <td className="num"><Gain value={d.gain}>{fmtSigned(d.gain)}</Gain></td>
-                  <td><span className="badge">{d.term === "long" ? "Long" : "Short"} · {d.holdingDays}d</span></td>
-                </tr>
-              ))}
+              {[...fifo.disposals].reverse().map((d) => {
+                const isOpen = open === d.txId;
+                const g = gainOf(d);
+                return (
+                  <Fragment key={d.txId}>
+                    <tr>
+                      <td className="mono">
+                        <button className="row-btn" onClick={() => setOpen(isOpen ? null : d.txId)} aria-expanded={isOpen} aria-controls={`trail-${d.txId}`}>
+                          <span className="chev" data-open={isOpen}><Icon name="chevron" size={14} /></span>
+                          {fmtDate(d.disposedAt)}
+                        </button>
+                      </td>
+                      <td><Asset ticker={d.asset} /></td>
+                      <td className="num">{fmtAmt(d.amount)}</td>
+                      <td className="num">{money(d.proceeds, d.disposedAt)}</td>
+                      <td className="num">{currency === "USD" ? money(d.costBasis) : fmtMoney(d.matches.reduce((s, m) => s + conv(m.cost, m.acquiredAt)!, 0), currency)}</td>
+                      <td className="num"><Gain value={g}>{fmtSignedMoney(g, currency)}</Gain></td>
+                      <td><span className="badge">{d.term === "long" ? "Long" : d.term === "mixed" ? "Mixed" : "Short"} · {d.holdingDays}d</span></td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="expand-row" id={`trail-${d.txId}`}>
+                        <td colSpan={7}>
+                          <div className="trail">
+                            <span className="small">
+                              Sold {fmtAmt(d.amount)} {d.asset} at {money(d.priceUsd, d.disposedAt)} each{d.feeUsd ? `, fee ${money(d.feeUsd, d.disposedAt)}` : ""}. {METHOD_LABEL[settings.method]} used {d.matches.length} lot{d.matches.length > 1 ? "s" : ""}:
+                            </span>
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th>Bought</th>
+                                  <th className="num">Units</th>
+                                  <th className="num">Cost</th>
+                                  <th className="num">Share of proceeds</th>
+                                  <th className="num">Gain</th>
+                                  <th>Held</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {d.matches.map((m, i) => (
+                                  <tr key={i}>
+                                    <td className="mono">{m.lotTxId === "unmatched" ? <span className="badge badge-warn">No matching buy</span> : fmtDate(m.acquiredAt)}</td>
+                                    <td className="num">{fmtAmt(m.amount)}</td>
+                                    <td className="num">{money(m.cost, m.acquiredAt)}</td>
+                                    <td className="num">{money(m.proceeds, d.disposedAt)}</td>
+                                    <td className="num"><Gain value={m.gain}>{fmtSignedMoney(conv(m.proceeds, d.disposedAt)! - conv(m.cost, m.acquiredAt)!, currency)}</Gain></td>
+                                    <td>{m.holdingDays}d · {m.term}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
               {!fifo.disposals.length && (
                 <tr><td colSpan={7} className="muted">No sales yet.</td></tr>
               )}

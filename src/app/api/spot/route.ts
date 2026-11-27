@@ -1,35 +1,30 @@
-import { NextResponse } from "next/server";
 import { COINGECKO_IDS } from "@/lib/coins";
 import { snapshotSpot } from "@/lib/sample";
+import { parseQuery, spotQuery } from "@/lib/schemas";
+import { bad, coingeckoHeaders, limited, ok, safeFetchJson } from "@/lib/server/security";
 
 /** Current USD price per ticker: /api/spot?tickers=BTC,ETH */
 export async function GET(req: Request) {
-  const tickers = (new URL(req.url).searchParams.get("tickers") ?? "")
-    .split(",")
-    .map((t) => t.trim().toUpperCase())
-    .filter((t) => /^[A-Z0-9]{1,12}$/.test(t))
-    .slice(0, 50);
-  const ids = tickers.map((t) => COINGECKO_IDS[t]).filter(Boolean);
-  const fallback = snapshotSpot();
-
-  if (!ids.length) return NextResponse.json({ source: "none", prices: {} });
+  const block = limited(req, "spot", 60);
+  if (block) return block;
+  const q = parseQuery(spotQuery, req);
+  if (!q.ok) return bad(q.error);
+  const tickers = q.data.tickers;
+  const ids = [...new Set(tickers.map((t) => COINGECKO_IDS[t]).filter(Boolean))];
+  if (!ids.length) return ok({ source: "none", prices: {} });
   try {
-    const key = process.env.COINGECKO_API_KEY;
-    const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(",")}&vs_currencies=usd`, {
-      headers: key ? { "x-cg-demo-api-key": key } : {},
-      next: { revalidate: 120 },
-      signal: AbortSignal.timeout(6000),
+    const json = await safeFetchJson<Record<string, { usd?: number }>>(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(",")}&vs_currencies=usd`, {
+      headers: coingeckoHeaders(),
+      revalidate: 120,
     });
-    if (!res.ok) throw new Error(String(res.status));
-    const json = (await res.json()) as Record<string, { usd?: number }>;
     const prices: Record<string, number> = {};
     for (const t of tickers) {
       const p = json[COINGECKO_IDS[t]]?.usd;
-      if (p != null) prices[t] = p;
+      if (typeof p === "number" && p > 0) prices[t] = p;
     }
-    return NextResponse.json({ source: "live", prices });
+    return ok({ source: "live", prices }, 60);
   } catch {
-    const prices = Object.fromEntries(tickers.filter((t) => fallback[t] != null).map((t) => [t, fallback[t]]));
-    return NextResponse.json({ source: "snapshot", prices });
+    const fb = snapshotSpot();
+    return ok({ source: "snapshot", prices: Object.fromEntries(tickers.filter((t) => fb[t] != null).map((t) => [t, fb[t]])) }, 60);
   }
 }

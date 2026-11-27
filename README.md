@@ -1,68 +1,67 @@
 # Ledgerline
 
-**Crypto PnL, FIFO tax estimates and DCA backtests in one ledger.** *(Resume Project 1, working name)*
+**Private crypto gains and tax workspace.** Import exchange CSVs and wallet history into one ledger, see gains under FIFO, LIFO, HIFO or average cost with a full lot-by-lot audit trail, get India VDA tax figures and a Schedule VDA sheet, and backtest DCA vs lump sum. Your trades stay in your browser, encrypted if you want.
 
-`v1.0.0` · complete · 29 tests · see [CHANGELOG](CHANGELOG.md)
+`v1.1.0` · 64 unit tests + 6 browser tests · CI · see [CHANGELOG](CHANGELOG.md) and [SECURITY](SECURITY.md)
 
-Import exchange CSVs and Ethereum wallet history into one normalized ledger. Ledgerline matches every sale to the coins bought first (FIFO), splits short-term and long-term gains, and exports a tax CSV. A backtester compares dollar-cost averaging with a lump sum on real daily prices.
-
-| Overview | Backtest |
+| Overview | India mode |
 | --- | --- |
-| ![Overview](docs/screens/overview-light.png) | ![Backtest](docs/screens/backtest-dark.png) |
+| ![Overview](docs/screens/overview-light.png) | ![India](docs/screens/india-dark.png) |
 
 ## Features
 
 | Area | What it does |
 | --- | --- |
-| **CSV import** | Auto-detects Coinbase transaction reports (skips the preamble), Binance spot trade history (splits `0.5BTC` style cells, handles crypto-to-crypto pairs) and a simple template. Deduplicates re-imports. Parsing runs in the browser |
-| **Wallet explorer** | Etherscan V2: ETH balance, normal and ERC-20 transfers, token balances. Uses BigInt for wei maths. A demo wallet works with no key |
-| **FIFO engine** | Lots per asset, partial fills, fees added to basis and taken from proceeds, income lots at market value, own-wallet transfers keep the original basis and holding period, warnings for oversells and unknown basis |
-| **Overview** | Realized and unrealized PnL, live prices with a snapshot fallback, cumulative gain chart, allocation, holdings, disposals, tax CSV and holdings CSV export |
-| **Backtester** | DCA (daily, weekly or monthly) vs lump sum with fees. Final value, return, CAGR, and the worst point vs money put in. Returns are time-weighted so deposits don't count as growth |
-
-## Tech
-
-Next.js 16 (App Router) · TypeScript (strict) · Recharts · PapaParse · Vitest. Design: the Kern design system (tokens, icons, light and dark), Lagoon accent. Chart colours were checked for colour blindness in both themes.
-
-```
-src/lib/fifo.ts       FIFO cost-basis engine (pure, no I/O)
-src/lib/csv.ts        Exchange CSV detection and mapping
-src/lib/backtest.ts   DCA vs lump-sum simulation and metrics
-src/lib/wallet.ts     Etherscan rows -> wallet summary -> ledger
-src/app/api/*         Server routes: prices, spot, wallet (keys stay server-side)
-tests/                29 unit tests over the four modules
-```
+| **Import** | Coinbase and Binance recognised automatically; **any other CSV through a column mapper** (guesses columns and buy/sell words). Duplicates skipped. **Undo any import** in one click. Files never leave the browser |
+| **Wallet** | Etherscan V2: ETH balance, normal and ERC-20 transfers, token balances; BigInt maths. Demo wallet without a key |
+| **Accounting** | **FIFO, LIFO, HIFO, average cost**, switchable instantly, with a side-by-side comparison. Fees tracked apart from cost. Own-wallet transfers keep the original date and basis |
+| **Audit trail** | Click any sale to see exactly which lots it used, each with its own cost, holding period and gain |
+| **India** | INR at European Central Bank reference rates on each date. s.115BBH applied per transfer: only cost of acquisition deducted, **losses reported as nil and not set off**, tax at 30%, 1% TDS estimate, financial-year picker, **Schedule VDA working CSV** |
+| **Prices** | Live prices with a real bundled snapshot fallback; **fills missing prices** for crypto-to-crypto trades from CoinGecko daily closes, marked as filled |
+| **Backtest** | DCA vs lump sum on real daily closes, with fees: final value, return, CAGR, worst point vs money in |
+| **Security** | Encrypted vault (PBKDF2 600k → AES-256-GCM, auto-lock), nonce CSP, strict headers, validated and rate-limited APIs, SSRF-safe outbound allowlist, CSV formula-injection guard. Details in [SECURITY.md](SECURITY.md) |
 
 ## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # optional: add ETHERSCAN_API_KEY
-npm run dev                  # http://localhost:3000
-npm test                     # unit tests
-npm run typecheck
-npm run build
+cp .env.example .env.local      # optional: ETHERSCAN_API_KEY, COINGECKO_API_KEY
+npm run dev                     # http://localhost:3000
+npm test                        # 64 unit + property tests
+npm run build && npm run test:e2e   # 6 browser tests (installs nothing if PW_CHROMIUM_PATH points at Chrome)
 ```
 
-Click **Load sample portfolio** on the first screen, or drop a file from `samples/` on the Import page.
+Click **Load sample portfolio**, or drop a file from `samples/` on the Import page. Turn on **India** and **encryption** in Settings.
 
 ## How the numbers work
 
-- **Cost basis:** FIFO per asset. A buy's basis is `price × amount + fee`. A sale's proceeds are `price × amount − fee`.
-- **Holding period:** taken from the oldest lot consumed. More than 365 days counts as long term (US-style default; set via `longTermDays`).
-- **Transfers:** a transfer out parks its lots; the matching transfer in brings them back with their original date and basis. Not taxable.
-- **Stablecoins** (USDT, USDC and similar) are treated as cash at $1.
-- **Backtest:** daily returns remove that day's deposit, `(V_t − deposit_t) / V_(t−1) − 1`, so a DCA portfolio isn't credited with "growth" from new cash.
+- **Methods:** FIFO/LIFO/HIFO pick which lots a sale consumes; average cost uses the pool's average and keeps the remaining units at that average. The total cost is identical under every method; only its split between sales and holdings changes (checked by property tests on hundreds of random ledgers).
+- **Fees:** added to cost and subtracted from proceeds in standard mode; excluded in India mode, where only the cost of acquisition is deductible.
+- **India FX:** cost converted at the rate on the buy date, sale value at the rate on the sale date (ECB reference rate, or the last one before a weekend or holiday).
+- **Backtest:** daily returns remove that day's deposit, so DCA isn't credited with "growth" from new cash.
 
-Data and samples: the sample portfolio uses made-up trades priced at real CoinGecko daily closes (bundled snapshot in `src/data/`, fetched 2026-11-27). The demo wallet is fictional. Figures are estimates, not tax advice.
+Sample trades are made up; prices and FX are real (bundled snapshots in `src/data/`, fetched 2026-11-27). Estimates, not tax advice.
+
+## Architecture
+
+```
+src/lib/fifo.ts        Cost-basis engine: 4 methods, lot matches, pure
+src/lib/india.ts       s.115BBH report, Schedule VDA sheet
+src/lib/fx.ts          USD→INR reference rates lookup
+src/lib/csv.ts         Exchange detection, column mapper, formula-safe exports
+src/lib/pricing.ts     Missing-price detection and filling
+src/lib/vault.ts       Encrypted vault (Web Crypto)
+src/lib/net.ts         Outbound allowlist, rate limiter
+src/lib/schemas.ts     zod schemas for every API route
+src/proxy.ts           Per-request nonce CSP
+src/app/api/*          prices, spot, history, fx, wallet (server-side keys)
+tests/  e2e/           Vitest + fast-check, Playwright
+```
+
+## Docs
+
+[ROADMAP-v1.1](docs/ROADMAP-v1.1.md) (15 ideas, scored) · [PRODUCT](docs/PRODUCT.md) (positioning) · [TALKING-POINTS](docs/TALKING-POINTS.md) (demo and interviews) · [SECURITY](SECURITY.md)
 
 ## Related
 
-The holdings CSV feeds **Heirloom** (Resume Project 2), a free offline crypto estate kit that helps a family find and claim what you hold.
-
-## Roadmap
-
-- [ ] Sepolia ERC-20 / escrow contract with Hardhat and wallet connect (option B)
-- [ ] USD pricing for crypto-to-crypto trades from historical prices
-- [ ] Per-country tax rules (UK share pooling, India flat 30% on VDA)
-- [ ] Accounts and a database (Postgres + Prisma)
+Exports a holdings CSV that **Heirloom** (Resume Project 2), an offline crypto estate kit, can import.

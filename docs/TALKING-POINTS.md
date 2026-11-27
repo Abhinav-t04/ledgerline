@@ -26,10 +26,19 @@ For interviews, recruiters and anyone you demo it to.
 - **API keys stay server-side** in Next.js route handlers; live prices fall back to a bundled real snapshot so the demo always works.
 - **Design:** my own Kern design system; chart colours checked for colour blindness in light and dark.
 
+## v1.1 talking points (security and depth)
+
+- **Encrypted vault:** PBKDF2 600k → AES-256-GCM with a non-extractable key; separate check ciphertext so a wrong passphrase and corrupted data give different messages; NFKC normalisation; auto-lock; exponential back-off.
+- **Nonce CSP with strict-dynamic** generated per request in Next 16's proxy; self-hosted fonts so there are zero third-party origins. A browser test asserts the nonce changes every request.
+- **SSRF-safe outbound fetch:** HTTPS allowlist, no redirects, no credentials or odd ports, timeouts, size caps. Tested against `169.254.169.254` and look-alike hosts.
+- **Property-based tests found a real bug:** average-cost left the remaining lots at their old prices after a sale. The invariant "total cost is the same under every method" caught it.
+- **India correctness:** s.115BBH per transfer, fees excluded, losses as nil; cost converted at the buy-date rate and sale value at the sale-date rate. Rules cited to the Income Tax Department.
+- **CSV formula injection** (CWE-1236) neutralised on every export, without breaking negative numbers.
+
 ## Numbers
 
-29 unit tests · 3 CSV formats · 5 screens · light and dark · mobile.
+64 unit tests (incl. property-based) · 6 browser tests · CI on every push · 4 cost-basis methods · any CSV layout · light and dark · mobile.
 
 ## Honest limits
 
-Tax rules are US-style short/long term by default; India's flat 30% and other countries are on the roadmap. Crypto-to-crypto trades need a USD price lookup. No accounts or database yet; data stays in the browser.
+Surcharge and cess aren't computed (they depend on total income). Rate limits are per server instance. No accounts or sync yet; data stays in the browser by design. No external security audit.

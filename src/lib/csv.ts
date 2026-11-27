@@ -6,6 +6,10 @@ export const STABLES = new Set(["USD", "USDT", "USDC", "BUSD", "FDUSD", "DAI", "
 
 export type CsvFormat = "coinbase" | "binance" | "generic";
 
+/** Import limits: keep the browser responsive and refuse absurd files */
+export const MAX_BYTES = 10 * 1024 * 1024;
+export const MAX_ROWS = 50_000;
+
 export interface ParseResult {
   format: CsvFormat | null;
   txs: Tx[];
@@ -70,6 +74,7 @@ export function detectFormat(headers: string[]): CsvFormat | null {
 export function parseCsv(text: string): ParseResult {
   const body = locateHeader(text);
   const parsed = Papa.parse<Row>(body, { header: true, skipEmptyLines: true, transformHeader: norm });
+  if (parsed.data.length > MAX_ROWS) parsed.data.length = MAX_ROWS;
   const headers = parsed.meta.fields ?? [];
   const format = detectFormat(headers);
   const out: ParseResult = { format, txs: [], skipped: [] };
@@ -172,6 +177,87 @@ function mapBinance(r: Row, row: number): MapOut {
   };
 }
 
+// ---------- Custom column mapping (any CSV) ----------
+export interface ColumnMapping {
+  date: string;
+  asset: string;
+  amount: string;
+  price?: string;
+  fee?: string;
+  note?: string;
+  /** Either a column holding the type, or one fixed type for every row */
+  typeColumn?: string;
+  fixedType?: TxType;
+  /** How the type column's values map to ledger types, e.g. { BUY: "buy", Sell: "sell" } (case-insensitive) */
+  typeValues?: Record<string, TxType>;
+}
+
+/** Parse any CSV into headers + rows, for the mapping screen. */
+export function readTable(text: string, maxRows = MAX_ROWS): { headers: string[]; rows: Row[]; truncated: boolean } {
+  const parsed = Papa.parse<Row>(text.replace(/^\uFEFF/, ""), { header: true, skipEmptyLines: true, transformHeader: (h) => h.trim() });
+  const rows = parsed.data.slice(0, maxRows);
+  return { headers: (parsed.meta.fields ?? []).filter(Boolean), rows, truncated: parsed.data.length > maxRows };
+}
+
+const TYPE_WORDS: Record<string, TxType> = {
+  buy: "buy", bought: "buy", purchase: "buy", deposit: "transfer_in", receive: "transfer_in", received: "transfer_in", "transfer in": "transfer_in",
+  sell: "sell", sold: "sell", withdraw: "transfer_out", withdrawal: "transfer_out", send: "transfer_out", sent: "transfer_out", "transfer out": "transfer_out",
+  reward: "income", staking: "income", interest: "income", airdrop: "income", income: "income",
+};
+
+/** Best guess at a mapping from header names; the user confirms it on screen. */
+export function guessMapping(headers: string[]): Partial<ColumnMapping> {
+  const find = (...words: string[]) => headers.find((h) => words.some((w) => h.toLowerCase().includes(w)));
+  return {
+    date: find("date", "time", "when", "day"),
+    asset: find("asset", "coin", "currency", "symbol", "token", "pair", "market", "instrument"),
+    amount: find("amount", "quantity", "qty", "units", "volume", "vol", "size", "filled"),
+    price: find("price", "rate"),
+    fee: find("fee", "commission"),
+    typeColumn: find("type", "side", "action", "direction"),
+    note: find("note", "memo", "description"),
+  };
+}
+
+/** Guess type values from the column's distinct values */
+export function guessTypeValues(values: string[]): Record<string, TxType> {
+  const out: Record<string, TxType> = {};
+  for (const v of values) {
+    const k = v.trim().toLowerCase();
+    const hit = Object.keys(TYPE_WORDS).find((w) => k === w || k.includes(w));
+    if (hit) out[v] = TYPE_WORDS[hit];
+  }
+  return out;
+}
+
+export function mapCustom(rows: Row[], m: ColumnMapping): ParseResult {
+  const out: ParseResult = { format: "generic", txs: [], skipped: [] };
+  const typeLookup = new Map(Object.entries(m.typeValues ?? {}).map(([k, v]) => [k.trim().toLowerCase(), v]));
+  rows.forEach((r, i) => {
+    const row = i + 2;
+    const timestamp = toIso(r[m.date] ?? "");
+    const asset = (r[m.asset] ?? "").trim().toUpperCase();
+    const amount = Math.abs(num(r[m.amount]) ?? NaN);
+    const type = m.fixedType ?? (m.typeColumn ? typeLookup.get((r[m.typeColumn] ?? "").trim().toLowerCase()) : undefined);
+    if (!timestamp) return out.skipped.push({ row, reason: "bad date" });
+    if (!type) return out.skipped.push({ row, reason: `unmapped type "${m.typeColumn ? r[m.typeColumn] : ""}"` });
+    if (!/^[A-Z0-9]{1,15}$/.test(asset) || !(amount > 0)) return out.skipped.push({ row, reason: "missing asset or amount" });
+    if (STABLES.has(asset)) return out.skipped.push({ row, reason: `${asset} treated as cash` });
+    out.txs.push({
+      id: makeId("generic", row, "m"),
+      timestamp,
+      type,
+      asset,
+      amount,
+      priceUsd: m.price ? num(r[m.price]) : undefined,
+      feeUsd: m.fee ? Math.abs(num(r[m.fee]) ?? 0) : 0,
+      source: "generic",
+      note: m.note ? r[m.note]?.trim().slice(0, 200) || undefined : undefined,
+    });
+  });
+  return out;
+}
+
 // ---------- Ledgerline generic template ----------
 const GENERIC_TYPES = new Set<TxType>(["buy", "sell", "income", "transfer_in", "transfer_out"]);
 
@@ -200,6 +286,17 @@ function mapGeneric(r: Row, row: number): MapOut {
   };
 }
 
+/**
+ * Spreadsheet formula-injection guard (CWE-1236): text that starts with = + - @ tab or CR
+ * is prefixed with a quote so Excel/Sheets show it as text. Plain numbers are left alone.
+ */
+export function safeCsvCell(v: string | number | undefined | null): string | number {
+  if (v == null) return "";
+  if (typeof v === "number") return v;
+  if (/^[-+]?\d+(\.\d+)?(e[-+]?\d+)?$/i.test(v.trim())) return v;
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
 export const GENERIC_TEMPLATE = "date,type,asset,amount,price_usd,fee_usd,note\n2025-01-15,buy,BTC,0.1,42000,5,first buy\n";
 
 /** Build a tax report CSV (one row per disposal). */
@@ -207,7 +304,7 @@ export function disposalsToCsv(rows: { asset: string; disposedAt: string; amount
   return Papa.unparse(
     rows.map((d) => ({
       date: d.disposedAt.slice(0, 10),
-      asset: d.asset,
+      asset: safeCsvCell(d.asset),
       amount: d.amount,
       proceeds_usd: d.proceeds.toFixed(2),
       cost_basis_usd: d.costBasis.toFixed(2),
@@ -222,7 +319,7 @@ export function disposalsToCsv(rows: { asset: string; disposedAt: string; amount
 export function holdingsToCsv(rows: { asset: string; amount: number; costBasis: number; price?: number; value?: number }[]): string {
   return Papa.unparse(
     rows.map((h) => ({
-      asset: h.asset,
+      asset: safeCsvCell(h.asset),
       amount: h.amount,
       cost_basis_usd: h.costBasis.toFixed(2),
       price_usd: h.price != null ? h.price.toFixed(2) : "",

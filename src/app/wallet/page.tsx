@@ -91,7 +91,7 @@ export default function WalletPage() {
               flush
               right={
                 added == null ? (
-                  <button className="btn btn-primary kern-cut btn-sm" disabled={!ledgerTxs.length} onClick={() => setAdded(add(ledgerTxs))}>
+                  <button className="btn btn-primary kern-cut btn-sm" disabled={!ledgerTxs.length} onClick={() => setAdded(add(ledgerTxs, { label: `Wallet ${short(w.address)}`, source: "wallet" }))}>
                     <Icon name="plus" size={14} /> Add {ledgerTxs.length} to ledger
                   </button>
                 ) : (

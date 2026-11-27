@@ -1,5 +1,4 @@
 /* Kern design tokens v0.3 (2026-11-27). Source of truth: OKLCH values on the Kern canvas (Color specifications board). */
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 
 :root {
   /* Stone (neutral, H85) */

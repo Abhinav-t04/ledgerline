@@ -1,13 +1,33 @@
 # Changelog
 
+## 1.1.0 (2026-11-27)
+
+Security layer, India tax mode and accounting depth. Plan and scoring: [docs/ROADMAP-v1.1.md](docs/ROADMAP-v1.1.md).
+
+**Security**
+- Encrypted vault: PBKDF2-SHA256 (600k) → AES-256-GCM, non-extractable key, auto-lock, lock now, unlock back-off, change or remove passphrase
+- Per-request nonce CSP with `strict-dynamic`; HSTS, frame, referrer, permissions, COOP/CORP headers; self-hosted fonts (no third-party origins)
+- API: zod validation, per-IP rate limits, HTTPS outbound allowlist with no redirects, timeouts and size caps, generic errors
+- CSV formula-injection guard on every export; import size and row limits
+- SECURITY.md with the threat model and the tests behind each control
+
+**Accounting**
+- Cost-basis methods: FIFO, LIFO, HIFO, average cost, plus a side-by-side comparison
+- Lot-level audit trail: each sale shows which lots it used, with per-lot holding period and gain; mixed-term sales split correctly
+- Fees tracked separately from cost and proceeds
+
+**India**
+- India mode: INR at ECB reference rates on each transaction's date; s.115BBH applied per transfer (fees not deductible, losses as nil, no set-off); tax at 30%; 1% TDS estimate; financial-year selector; Schedule VDA working CSV
+
+**Import**
+- Column mapper for any CSV layout, with guessed columns and type values
+- Import history with one-click undo per file
+- Fill missing USD prices (crypto-to-crypto trades) from CoinGecko daily closes, marked as filled
+
+**Quality**
+- 64 unit tests including property-based invariants (fast-check) across all four methods; 6 Playwright browser tests
+- GitHub Actions CI and Dependabot
+
 ## 1.0.0 (2026-11-27)
 
-First complete release.
-
-- CSV import: Coinbase, Binance spot trades, Ledgerline template; dedupe on re-import
-- Wallet explorer: Etherscan V2 balances and transfers; demo wallet
-- FIFO engine: lots, fees, income, own-wallet transfers, short/long term, warnings
-- Overview: realized and unrealized PnL, allocation, holdings, disposals; tax CSV and holdings CSV export
-- Backtester: DCA vs lump sum on CoinGecko daily closes, fees, CAGR, worst point vs money in
-- Kern design system, light and dark, responsive
-- 29 unit tests
+First complete release: CSV import (Coinbase, Binance, template), Etherscan wallet explorer, FIFO engine, overview with tax and holdings export, DCA vs lump-sum backtester. Kern design system. 29 unit tests.

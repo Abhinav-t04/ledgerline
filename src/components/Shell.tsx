@@ -4,14 +4,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { LockScreen } from "./LockScreen";
 import { useLedger } from "@/lib/store";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "Overview", icon: "grid" },
-  { href: "/import", label: "Import CSV", icon: "upload" },
+  { href: "/import", label: "Import", icon: "upload" },
   { href: "/wallet", label: "Wallet", icon: "wallet" },
   { href: "/backtest", label: "Backtest", icon: "trend" },
   { href: "/ledger", label: "Ledger", icon: "list" },
+  { href: "/settings", label: "Settings", icon: "sliders" },
 ];
 
 function ThemeToggle() {
@@ -39,7 +41,7 @@ function ThemeToggle() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { txs } = useLedger();
+  const { txs, status, encrypted, lockNow, settings } = useLedger();
   return (
     <div className="shell">
       <aside className="rail">
@@ -58,11 +60,21 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="rail-foot">
-          <span className="small muted mono">{txs.length} transactions</span>
+          {status === "ready" && (
+            <span className="small muted mono">
+              {txs.length} transactions · {settings.region === "india" ? "India" : settings.method.toUpperCase()}
+            </span>
+          )}
+          {encrypted && status === "ready" && (
+            <button className="btn btn-quiet btn-sm" onClick={lockNow}>
+              <Icon name="lock" size={16} />
+              <span className="small">Lock now</span>
+            </button>
+          )}
           <ThemeToggle />
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main">{status === "locked" ? <LockScreen /> : status === "loading" ? null : children}</main>
     </div>
   );
 }
