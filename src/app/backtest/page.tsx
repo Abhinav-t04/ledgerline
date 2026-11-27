@@ -1,11 +1,14 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import { Ticker } from "@/components/motion";
+import { Segmented } from "@/components/Segmented";
 import { BacktestChart } from "@/components/Charts";
 import { Icon } from "@/components/Icon";
 import { PageHead, Panel } from "@/components/ui";
 import { backtest, slicePrices, type Frequency, type PricePoint } from "@/lib/backtest";
 import { BACKTEST_COINS } from "@/lib/coins";
-import { fmtPct, fmtUsd } from "@/lib/format";
+import { fmtDate, fmtPct, fmtUsd } from "@/lib/format";
 
 const FREQS: Frequency[] = ["daily", "weekly", "monthly"];
 
@@ -52,6 +55,40 @@ export default function BacktestPage() {
   const name = BACKTEST_COINS.find((c) => c.id === coin)?.name ?? coin;
   const ok = result && !("error" in result) ? result : null;
 
+  // ---------- playback: DCA vs lump sum, day by day ----------
+  const reduce = useReducedMotion();
+  const [t, setT] = useState<number | null>(null); // null = show everything
+  const [playing, setPlaying] = useState(false);
+  const raf = useRef(0);
+  useEffect(() => {
+    setT(null);
+    setPlaying(false);
+  }, [ok]);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const play = () => {
+    if (!ok) return;
+    const last = ok.series.length - 1;
+    if (reduce) return setT(last);
+    const startIdx = t == null || t >= last ? 0 : t;
+    const ms = 6000 * ((last - startIdx) / last);
+    const t0 = performance.now();
+    setPlaying(true);
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const idx = Math.round(startIdx + (last - startIdx) * k);
+      setT(idx);
+      if (k < 1) raf.current = requestAnimationFrame(step);
+      else setPlaying(false);
+    };
+    raf.current = requestAnimationFrame(step);
+  };
+  const pause = () => {
+    cancelAnimationFrame(raf.current);
+    setPlaying(false);
+  };
+  const shown = ok ? (t == null ? ok.series : ok.series.slice(0, t + 1)) : [];
+  const now = shown.at(-1);
+
   const rows: { k: string; d: (m: NonNullable<typeof ok>["dca"]) => string; better: "high" | "low" }[] = [
     { k: "Final value", d: (m) => fmtUsd(m.finalValue), better: "high" },
     { k: "Return", d: (m) => fmtPct(m.returnPct), better: "high" },
@@ -80,13 +117,7 @@ export default function BacktestPage() {
         </div>
         <div className="field">
           <span className="label">Buy every</span>
-          <div className="seg" role="group" aria-label="DCA frequency">
-            {FREQS.map((f) => (
-              <button key={f} type="button" aria-pressed={freq === f} onClick={() => setFreq(f)}>
-                {f === "daily" ? "Day" : f === "weekly" ? "Week" : "Month"}
-              </button>
-            ))}
-          </div>
+          <Segmented<Frequency> label="DCA frequency" value={freq} onChange={setFreq} options={FREQS.map((f) => ({ value: f, label: f === "daily" ? "Day" : f === "weekly" ? "Week" : "Month" }))} />
         </div>
         <div className="field" style={{ width: 160 }}>
           <label className="label" htmlFor="from">From</label>
@@ -117,8 +148,29 @@ export default function BacktestPage() {
               </div>
             }
           >
-            <BacktestChart data={ok.series} />
-            <p className="small muted" style={{ marginTop: 12 }}>{source}. {ok.buys} DCA buys of {fmtUsd(amount / ok.buys)}. Past prices don't predict future ones.</p>
+            {now && (
+              <div className="race" style={{ marginBottom: 16 }} aria-live="off">
+                <div className="race-cell"><span className="label">Day</span><div className="stat-value mono" style={{ fontSize: 18 }}>{fmtDate(now.date)}</div></div>
+                <div className="race-cell"><span className="label" style={{ color: "var(--series-1)" }}>DCA</span><Ticker className="stat-value" value={now.dca} format={(n) => fmtUsd(n)} /><div className="small muted">invested {fmtUsd(now.dcaInvested)}</div></div>
+                <div className="race-cell"><span className="label" style={{ color: "var(--series-2)" }}>Lump sum</span><Ticker className="stat-value" value={now.lump} format={(n) => fmtUsd(n)} /><div className="small muted">invested {fmtUsd(amount)}</div></div>
+              </div>
+            )}
+            <BacktestChart data={shown} full={ok.series} />
+            <div className="player" style={{ margin: "12px -20px -20px" }}>
+              <button className="btn btn-primary kern-cut btn-sm" onClick={playing ? pause : play} aria-label={playing ? "Pause playback" : "Play the year day by day"}>
+                <Icon name={playing ? "clock" : "bolt"} size={14} /> {playing ? "Pause" : t != null && t < ok.series.length - 1 ? "Resume" : "Play the race"}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={ok.series.length - 1}
+                value={t ?? ok.series.length - 1}
+                onChange={(e) => (pause(), setT(Number(e.target.value)))}
+                aria-label="Scrub through time"
+              />
+              {t != null && <button className="btn btn-quiet btn-sm" onClick={() => (pause(), setT(null))}>Show all</button>}
+            </div>
+            <p className="small muted" style={{ marginTop: 24 }}>{source}. {ok.buys} DCA buys of {fmtUsd(amount / ok.buys)}. Past prices don't predict future ones.</p>
           </Panel>
 
           <div className="grid grid-main">

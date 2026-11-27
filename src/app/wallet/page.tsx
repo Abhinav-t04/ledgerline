@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { useToast } from "@/components/Toaster";
 import { Asset, PageHead, Panel, Stat } from "@/components/ui";
 import { useSpot } from "@/components/useSpot";
 import { fmtAmt, fmtDate, fmtUsd } from "@/lib/format";
@@ -11,7 +12,8 @@ import { walletToTxs, type WalletSummary } from "@/lib/wallet";
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export default function WalletPage() {
-  const { add } = useLedger();
+  const { add, snapshot, restore } = useLedger();
+  const toast = useToast();
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -91,7 +93,12 @@ export default function WalletPage() {
               flush
               right={
                 added == null ? (
-                  <button className="btn btn-primary kern-cut btn-sm" disabled={!ledgerTxs.length} onClick={() => setAdded(add(ledgerTxs, { label: `Wallet ${short(w.address)}`, source: "wallet" }))}>
+                  <button className="btn btn-primary kern-cut btn-sm" disabled={!ledgerTxs.length} onClick={() => {
+                      const before = snapshot();
+                      const n = add(ledgerTxs, { label: `Wallet ${short(w.address)}`, source: "wallet" });
+                      setAdded(n);
+                      toast({ tone: "ok", text: `Added ${n} transfers from ${short(w.address)}`, action: { label: "Undo", run: () => (restore(before), setAdded(null)) } });
+                    }}>
                     <Icon name="plus" size={14} /> Add {ledgerTxs.length} to ledger
                   </button>
                 ) : (

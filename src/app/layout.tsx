@@ -3,7 +3,9 @@ import { headers } from "next/headers";
 import "../styles/fonts.css";
 import "../styles/kern-tokens.css";
 import "./globals.css";
+import { MotionProvider } from "@/components/motion";
 import { Shell } from "@/components/Shell";
+import { Toaster } from "@/components/Toaster";
 import { LedgerProvider } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -23,9 +25,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <LedgerProvider>
-          <Shell>{children}</Shell>
-        </LedgerProvider>
+        <MotionProvider>
+          <LedgerProvider>
+            <Toaster>
+              <Shell>{children}</Shell>
+            </Toaster>
+          </LedgerProvider>
+        </MotionProvider>
       </body>
     </html>
   );

@@ -2,6 +2,7 @@
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmtDate, fmtSignedMoney, fmtUsd } from "@/lib/format";
 import type { Currency } from "@/lib/fx";
+import { useReducedMotion } from "motion/react";
 import { useChartColors } from "./useChartColors";
 
 const axis = (c: string) => ({ stroke: c, fontSize: 12, tickLine: false, axisLine: false, fontFamily: "var(--font-mono)" });
@@ -16,6 +17,7 @@ const timeAxis = { dataKey: "t", type: "number" as const, scale: "time" as const
 
 export function RealizedChart({ data, currency = "USD" }: { data: { date: string; cumulative: number }[]; currency?: Currency }) {
   const c = useChartColors();
+  const reduce = useReducedMotion();
   // Start from zero so the first step is visible
   const series = (data.length ? [{ date: data[0].date, cumulative: 0 }, ...data] : []).map((d) => ({ ...d, t: Date.parse(d.date) }));
   // Carry the line to today so the last step is visible
@@ -45,22 +47,28 @@ export function RealizedChart({ data, currency = "USD" }: { data: { date: string
               ) : null
             }
           />
-          <Area type="stepAfter" dataKey="cumulative" stroke={c["--series-1"]} strokeWidth={2} fill="url(#rg)" activeDot={{ r: 4, stroke: c["--bg-surface"], strokeWidth: 2 }} isAnimationActive={false} />
+          <Area type="stepAfter" dataKey="cumulative" stroke={c["--series-1"]} strokeWidth={2} fill="url(#rg)" activeDot={{ r: 4, stroke: c["--bg-surface"], strokeWidth: 2 }} isAnimationActive={!reduce} animationDuration={700} animationEasing="ease-out" />
         </AreaChart>
       </ResponsiveContainer>
     </div>
   );
 }
 
-export function BacktestChart({ data }: { data: { date: string; dca: number; lump: number; dcaInvested: number }[] }) {
+type BtPoint = { date: string; dca: number; lump: number; dcaInvested: number };
+
+/** `data` may be a growing slice during playback; `full` fixes the axes so the lines draw across a stable frame. */
+export function BacktestChart({ data, full }: { data: BtPoint[]; full?: BtPoint[] }) {
   const c = useChartColors();
+  const all = full ?? data;
+  const xDomain: [number, number] = [Date.parse(all[0].date), Date.parse(all.at(-1)!.date)];
+  const yMax = Math.max(...all.map((p) => Math.max(p.dca, p.lump, p.dcaInvested)));
   return (
     <div className="chart" style={{ height: 340 }} role="img" aria-label="Portfolio value over time, DCA versus lump sum">
       <ResponsiveContainer>
         <LineChart data={data.map((d) => ({ ...d, t: Date.parse(d.date) }))} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={c["--line"]} vertical={false} />
-          <XAxis {...timeAxis} tickFormatter={shortDate} {...axis(c["--text-secondary"])} minTickGap={48} />
-          <YAxis tickFormatter={compactUsd} {...axis(c["--text-secondary"])} width={56} domain={["auto", "auto"]} />
+          <XAxis {...timeAxis} domain={xDomain} tickFormatter={shortDate} {...axis(c["--text-secondary"])} minTickGap={48} />
+          <YAxis tickFormatter={compactUsd} {...axis(c["--text-secondary"])} width={56} domain={[0, Math.ceil(yMax * 1.05)]} />
           <Tooltip
             cursor={{ stroke: c["--text-secondary"], strokeDasharray: "3 3" }}
             content={({ active, payload }) => {

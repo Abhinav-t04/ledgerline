@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { useToast } from "@/components/Toaster";
 import { Asset, PageHead, Panel, TypeBadge } from "@/components/ui";
 import {
   GENERIC_TEMPLATE, guessMapping, guessTypeValues, mapCustom, MAX_BYTES, parseCsv, readTable,
@@ -18,7 +19,14 @@ const TYPE_LABEL: Record<TxType, string> = { buy: "Buy", sell: "Sell", income: "
 type Table = ReturnType<typeof readTable>;
 
 export default function ImportPage() {
-  const { add } = useLedger();
+  const { add, snapshot, restore } = useLedger();
+  const toast = useToast();
+  const commit = (r: ParseResult) => {
+    const before = snapshot();
+    const n = add(r.txs, { label: file, source: r.txs[0]?.source ?? "generic" });
+    setDone(n);
+    toast(n ? { tone: "ok", text: `Imported ${n} transaction${n === 1 ? "" : "s"} from ${file}`, action: { label: "Undo", run: () => (restore(before), setDone(null)) } } : { tone: "info", text: "Nothing new: every row was already in the ledger" });
+  };
   const [over, setOver] = useState(false);
   const [file, setFile] = useState("");
   const [result, setResult] = useState<ParseResult | null>(null);
@@ -169,7 +177,7 @@ export default function ImportPage() {
             done == null ? (
               <div className="actions">
                 {mapped && <button className="btn btn-quiet" onClick={() => setMapped(false)}>Edit mapping</button>}
-                <button className="btn btn-primary kern-cut" disabled={!result.txs.length} onClick={() => setDone(add(result.txs, { label: file, source: result.txs[0]?.source ?? "generic" }))}>
+                <button className="btn btn-primary kern-cut" disabled={!result.txs.length} onClick={() => commit(result)}>
                   <Icon name="plus" size={16} /> Add {result.txs.length} to ledger
                 </button>
               </div>

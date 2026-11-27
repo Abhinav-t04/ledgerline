@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0 (2026-11-27)
+
+Interaction and motion layer. Details: [docs/MOTION.md](docs/MOTION.md).
+
+- Animated hero on the empty state: exchange files and a wallet flow into the ledger and out as answers
+- Rolling numbers on every headline figure (method, currency and year switches)
+- Lot-flow diagram in each sale: lots flow into the sale, sized by units, coloured and signed by gain
+- Backtest race: play, pause and scrub DCA vs lump sum day by day
+- Command palette (Ctrl/Cmd+K) for pages, methods, tax rules, theme, lock and sample data
+- Toasts with Undo for imports, removals, clears and price fills (replaces confirm dialogs)
+- Segmented controls and nav with sliding indicators; page-enter transitions; skeleton loaders
+- Circular theme reveal (View Transitions API)
+- 90-day sparklines for holdings
+- Everything respects reduced motion. Fixed: palette kept stale search text on quick reopen (found by a new browser test)
+- 8 Playwright tests (was 6)
+
 ## 1.1.0 (2026-11-27)
 
 Security layer, India tax mode and accounting depth. Plan and scoring: [docs/ROADMAP-v1.1.md](docs/ROADMAP-v1.1.md).

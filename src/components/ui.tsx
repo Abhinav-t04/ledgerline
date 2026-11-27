@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { tone } from "@/lib/format";
+import { Skeleton, Ticker } from "./motion";
 
 export function PageHead({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
   return (
@@ -27,11 +28,29 @@ export function Panel({ title, right, children, className = "", flush }: { title
   );
 }
 
-export function Stat({ label, value, sub, signed, className = "" }: { label: string; value: string; sub?: ReactNode; signed?: number; className?: string }) {
+export function Stat({
+  label, value, sub, signed, className = "", num, format, loading,
+}: {
+  label: string;
+  value?: string;
+  sub?: ReactNode;
+  signed?: number;
+  className?: string;
+  /** Pass a number + formatter to get a rolling animated value */
+  num?: number;
+  format?: (n: number) => string;
+  loading?: boolean;
+}) {
   return (
     <div className={`panel stat ${className}`}>
       <span className="label">{label}</span>
-      <span className={`stat-value ${signed != null ? tone(signed) : ""}`}>{value}</span>
+      {loading ? (
+        <Skeleton width="70%" height={36} />
+      ) : num !== undefined && format ? (
+        <Ticker value={num} format={format} className={`stat-value ${signed != null ? tone(signed) : ""}`} />
+      ) : (
+        <span className={`stat-value ${signed != null ? tone(signed) : ""}`}>{value}</span>
+      )}
       {sub && <span className="stat-sub">{sub}</span>}
     </div>
   );

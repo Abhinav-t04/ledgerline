@@ -1,8 +1,14 @@
 "use client";
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
+import { motion } from "motion/react";
 import { RealizedChart } from "@/components/Charts";
+import { HeroFlow } from "@/components/HeroFlow";
 import { Icon } from "@/components/Icon";
+import { LotFlow } from "@/components/LotFlow";
+import { EASE, Ticker } from "@/components/motion";
+import { Segmented } from "@/components/Segmented";
+import { Sparkline } from "@/components/Sparkline";
 import { Asset, Gain, PageHead, Panel, Stat } from "@/components/ui";
 import { useMoney } from "@/components/useMoney";
 import { useSpot } from "@/components/useSpot";
@@ -53,18 +59,28 @@ export default function Overview() {
 
   if (!txs.length) {
     return (
-      <div className="panel empty rise">
-        <span className="label">Ledgerline</span>
-        <h2>Every trade, one ledger, real gains.</h2>
-        <p>Import an exchange CSV or an Ethereum wallet. Ledgerline matches every sale to the coins it came from, under the method you choose, and shows what you actually made. Your data stays in this browser, encrypted if you turn on the vault.</p>
-        <div className="actions">
-          <button className="btn btn-primary kern-cut" onClick={loadSample}>
-            <Icon name="bolt" size={16} /> Load sample portfolio
-          </button>
-          <Link className="btn btn-ghost" href="/import">
-            <Icon name="upload" size={16} /> Import a CSV
-          </Link>
+      <div className="panel hero-grid">
+        <div className="stack" style={{ gap: 20 }}>
+          <span className="label">Private crypto gains and tax</span>
+          <h2 style={{ font: "600 44px/48px var(--font-display)", letterSpacing: "-0.03em", maxWidth: "14ch" }}>Every trade, one ledger, real gains.</h2>
+          <p className="muted" style={{ maxWidth: "48ch", fontSize: 17, lineHeight: "26px" }}>
+            Bring in exchange files and wallets. See what each sale really made, lot by lot, under the method and country rules you choose. Everything stays in this browser, encrypted if you like.
+          </p>
+          <div className="actions">
+            <button className="btn btn-primary kern-cut" onClick={loadSample}>
+              <Icon name="bolt" size={16} /> Load sample portfolio
+            </button>
+            <Link className="btn btn-ghost" href="/import">
+              <Icon name="upload" size={16} /> Import a CSV
+            </Link>
+          </div>
+          <div className="feature-row">
+            <div className="feature"><Icon name="lock" size={18} /><span><b>Encrypted</b>AES-256 vault on your device</span></div>
+            <div className="feature"><Icon name="layers" size={18} /><span><b>Explained</b>Every sale traced to its lots</span></div>
+            <div className="feature"><Icon name="globe" size={18} /><span><b>India-ready</b>s.115BBH and Schedule VDA</span></div>
+          </div>
         </div>
+        <HeroFlow />
       </div>
     );
   }
@@ -81,12 +97,17 @@ export default function Overview() {
         sub={`${METHOD_LABEL[settings.method]}${currency === "INR" ? ` · INR at ECB reference rates${ratesSource === "live" ? "" : " (bundled)"}` : ""}. Estimates, not tax advice.`}
         actions={
           <>
-            <label className="sr-only" htmlFor="method">Cost-basis method</label>
-            <select id="method" className="select" style={{ width: "auto" }} value={settings.method} onChange={(e) => setSettings({ method: e.target.value as CostMethod })}>
-              {(Object.keys(METHOD_LABEL) as CostMethod[]).map((m) => (
-                <option key={m} value={m}>{METHOD_LABEL[m]}</option>
-              ))}
-            </select>
+            <Segmented<CostMethod>
+              label="Cost-basis method"
+              value={settings.method}
+              onChange={(m) => setSettings({ method: m })}
+              options={[
+                { value: "fifo", label: "FIFO", title: METHOD_LABEL.fifo },
+                { value: "lifo", label: "LIFO", title: METHOD_LABEL.lifo },
+                { value: "hifo", label: "HIFO", title: METHOD_LABEL.hifo },
+                { value: "avg", label: "Avg", title: METHOD_LABEL.avg },
+              ]}
+            />
             <button className="btn btn-ghost" onClick={() => setShowCompare((s) => !s)} aria-expanded={showCompare}>
               <Icon name="bars" size={16} /> Compare methods
             </button>
@@ -98,10 +119,10 @@ export default function Overview() {
       />
 
       <div className="grid grid-4">
-        <Stat className="rise" label="Realized gain" value={fmtSignedMoney(realized, currency)} signed={realized} sub={currency === "USD" ? `Short ${signed(fifo.shortTermGain)} · Long ${signed(fifo.longTermGain)}` : `${fifo.disposals.length} sales`} />
-        <Stat className="rise rise-2" label="Unrealized gain" value={fmtSignedMoney(unreal, currency)} signed={unreal} sub={basisNow ? `${fmtPct(((unreal ?? 0) / basisNow) * 100)} on ${fmtMoney(basisNow, currency, true)} cost` : "No priced holdings"} />
-        <Stat className="rise rise-3" label="Holdings value" value={money(u.value, undefined, true)} sub={spot.loading ? "Fetching prices…" : spot.source === "live" ? "Live prices · CoinGecko" : "Snapshot prices"} />
-        <Stat className="rise rise-4" label="Income · fees" value={money(fifo.income)} sub={`${money(fifo.feesPaid)} paid in fees`} />
+        <Stat className="rise" label="Realized gain" num={realized} format={(n) => fmtSignedMoney(n, currency)} signed={realized} sub={currency === "USD" ? `Short ${signed(fifo.shortTermGain)} · Long ${signed(fifo.longTermGain)}` : `${fifo.disposals.length} sales`} />
+        <Stat className="rise rise-2" label="Unrealized gain" loading={spot.loading && !Object.keys(spot.prices).length} num={unreal} format={(n) => fmtSignedMoney(n, currency)} signed={unreal} sub={basisNow ? `${fmtPct(((unreal ?? 0) / basisNow) * 100)} on ${fmtMoney(basisNow, currency, true)} cost` : "No priced holdings"} />
+        <Stat className="rise rise-3" label="Holdings value" loading={spot.loading && !Object.keys(spot.prices).length} num={valueNow} format={(n) => fmtMoney(n, currency, true)} sub={spot.loading ? "Fetching prices…" : spot.source === "live" ? "Live prices · CoinGecko" : "Snapshot prices"} />
+        <Stat className="rise rise-4" label="Income · fees" num={conv(fifo.income)} format={(n) => fmtMoney(n, currency)} sub={`${money(fifo.feesPaid)} paid in fees`} />
       </div>
 
       {showCompare && (
@@ -155,22 +176,22 @@ export default function Overview() {
           <div className="grid grid-4" style={{ gap: 0 }}>
             <div className="stat" style={{ padding: "0 20px 0 0" }}>
               <span className="label">Taxable income</span>
-              <span className="stat-value">{fmtMoney(report.taxableInr, "INR", true)}</span>
+              <Ticker className="stat-value" value={report.taxableInr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Sum of gains only</span>
             </div>
             <div className="stat" style={{ padding: "0 20px" }}>
               <span className="label">Tax at 30%</span>
-              <span className="stat-value">{fmtMoney(report.taxAt30Inr, "INR", true)}</span>
+              <Ticker className="stat-value" value={report.taxAt30Inr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Plus surcharge and cess as applicable</span>
             </div>
             <div className="stat" style={{ padding: "0 20px" }}>
               <span className="label">Losses not allowed</span>
-              <span className={`stat-value ${report.ignoredLossInr < 0 ? "down" : ""}`}>{fmtMoney(report.ignoredLossInr, "INR", true)}</span>
+              <Ticker className={`stat-value ${report.ignoredLossInr < 0 ? "down" : ""}`} value={report.ignoredLossInr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Net result {fmtSignedMoney(report.netInr, "INR")}</span>
             </div>
             <div className="stat" style={{ padding: "0 0 0 20px" }}>
               <span className="label">1% TDS (estimate)</span>
-              <span className="stat-value">{fmtMoney(report.tdsEstimateInr, "INR", true)}</span>
+              <Ticker className="stat-value" value={report.tdsEstimateInr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Check Form 26AS for actual</span>
             </div>
           </div>
@@ -237,6 +258,7 @@ export default function Overview() {
                 <th className="num">Price</th>
                 <th className="num">Value</th>
                 <th className="num">Unrealized</th>
+                <th className="num">90 days</th>
               </tr>
             </thead>
             <tbody>
@@ -248,6 +270,7 @@ export default function Overview() {
                   <td className="num">{money(h.price)}</td>
                   <td className="num">{money(h.value)}</td>
                   <td className="num"><Gain value={h.pnl}>{signed(h.pnl)}</Gain></td>
+                  <td className="num"><Sparkline asset={h.asset} /></td>
                 </tr>
               ))}
             </tbody>
@@ -292,10 +315,11 @@ export default function Overview() {
                     {isOpen && (
                       <tr className="expand-row" id={`trail-${d.txId}`}>
                         <td colSpan={7}>
-                          <div className="trail">
+                          <motion.div className="trail" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
                             <span className="small">
                               Sold {fmtAmt(d.amount)} {d.asset} at {money(d.priceUsd, d.disposedAt)} each{d.feeUsd ? `, fee ${money(d.feeUsd, d.disposedAt)}` : ""}. {METHOD_LABEL[settings.method]} used {d.matches.length} lot{d.matches.length > 1 ? "s" : ""}:
                             </span>
+                            <LotFlow d={d} money={(usd, date) => money(usd, date)} />
                             <table>
                               <thead>
                                 <tr>
@@ -320,7 +344,7 @@ export default function Overview() {
                                 ))}
                               </tbody>
                             </table>
-                          </div>
+                          </motion.div>
                         </td>
                       </tr>
                     )}

@@ -51,6 +51,9 @@ interface Store {
   removeBatch: (id: string) => void;
   clear: () => void;
   loadSample: () => void;
+  /** Current data, for undo */
+  snapshot: () => { txs: Tx[]; batches: Batch[] };
+  restore: (snap: { txs: Tx[]; batches: Batch[] }) => void;
   // Vault
   unlock: (passphrase: string) => Promise<{ ok: true } | { ok: false; error: string; waitMs: number }>;
   lockNow: () => void;
@@ -300,6 +303,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     });
   }, [txs, batches, mutate]);
 
+  const snapshot = useCallback(() => ({ txs, batches }), [txs, batches]);
+  const restore = useCallback((snap: { txs: Tx[]; batches: Batch[] }) => mutate(() => (setTxs(snap.txs), setBatches(snap.batches))), [mutate]);
+
   const setSettings = useCallback((p: Partial<Settings>) => setSettingsState((s) => ({ ...s, ...p })), []);
 
   const currency: Currency = settings.region === "india" ? "INR" : settings.currency;
@@ -329,7 +335,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const value: Store = {
     status, encrypted, txs, batches, settings, fifo, rates, ratesSource, currency, setSettings,
-    add, replaceTxs, remove, removeBatch, clear, loadSample,
+    add, replaceTxs, remove, removeBatch, clear, loadSample, snapshot, restore,
     unlock, lockNow, enableVault, changePassphrase, disableVault, eraseVault, failures,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { Segmented } from "@/components/Segmented";
+import { useToast } from "@/components/Toaster";
 import { Asset, PageHead, Panel, TypeBadge } from "@/components/ui";
 import { sortTxs } from "@/lib/fifo";
 import { fmtAmt, fmtDate, fmtUsd } from "@/lib/format";
@@ -9,11 +11,17 @@ import { applyPrices, missingPrices, uniqueLookups } from "@/lib/pricing";
 import { useLedger } from "@/lib/store";
 
 export default function LedgerPage() {
-  const { txs, batches, remove, removeBatch, clear, loadSample, replaceTxs } = useLedger();
+  const { txs, batches, remove, removeBatch, clear, loadSample, replaceTxs, snapshot, restore } = useLedger();
+  const toast = useToast();
+  /** Run a change and offer Undo in a toast */
+  const undoable = (text: string, change: () => void) => {
+    const before = snapshot();
+    change();
+    toast({ tone: "info", text, action: { label: "Undo", run: () => restore(before) } });
+  };
   const [source, setSource] = useState("all");
   const [q, setQ] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
-  const [confirmBatch, setConfirmBatch] = useState<string | null>(null);
   const [filling, setFilling] = useState<{ done: number; total: number } | null>(null);
   const [fillMsg, setFillMsg] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
 
@@ -48,7 +56,11 @@ export default function LedgerPage() {
       await new Promise((res) => setTimeout(res, 250)); // be gentle with the public API
     }
     const r = applyPrices(txs, prices);
-    if (r.filled) replaceTxs(r.txs);
+    if (r.filled) {
+      const before = snapshot();
+      replaceTxs(r.txs);
+      toast({ tone: "ok", text: `Filled ${r.filled} price${r.filled === 1 ? "" : "s"}`, action: { label: "Undo", run: () => restore(before) } });
+    }
     setFilling(null);
     setFillMsg({ tone: failed ? "warn" : "ok", text: `Filled ${r.filled} price${r.filled === 1 ? "" : "s"} from CoinGecko daily closes.${failed ? ` ${failed} lookup${failed > 1 ? "s" : ""} failed; try again later or edit the CSV.` : ""}` });
   };
@@ -64,7 +76,7 @@ export default function LedgerPage() {
             {confirmClear ? (
               <>
                 <button className="btn btn-ghost" onClick={() => setConfirmClear(false)}>Keep</button>
-                <button className="btn btn-ghost" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => { clear(); setConfirmClear(false); }}>
+                <button className="btn btn-ghost" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => { undoable(`Cleared ${txs.length} transactions`, clear); setConfirmClear(false); }}>
                   <Icon name="trash" size={16} /> Clear all {txs.length}
                 </button>
               </>
@@ -105,14 +117,9 @@ export default function LedgerPage() {
                     <td>{b.label} <span className="badge" style={{ textTransform: "capitalize" }}>{b.source}</span></td>
                     <td className="num">{b.count}</td>
                     <td style={{ textAlign: "right" }}>
-                      {confirmBatch === b.id ? (
-                        <span className="actions" style={{ justifyContent: "flex-end" }}>
-                          <button className="btn btn-quiet btn-sm" onClick={() => setConfirmBatch(null)}>Keep</button>
-                          <button className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} onClick={() => { removeBatch(b.id); setConfirmBatch(null); }}>Remove {b.count}</button>
-                        </span>
-                      ) : (
-                        <button className="btn btn-quiet btn-sm" onClick={() => setConfirmBatch(b.id)}>Undo import</button>
-                      )}
+                      <button className="btn btn-quiet btn-sm" onClick={() => undoable(`Removed ${b.count} transactions from ${b.label}`, () => removeBatch(b.id))}>
+                        Undo import
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -129,11 +136,7 @@ export default function LedgerPage() {
         </div>
         <div className="field">
           <span className="label">Source</span>
-          <div className="seg" role="group" aria-label="Filter by source">
-            {sources.map((s) => (
-              <button key={s} type="button" aria-pressed={source === s} onClick={() => setSource(s)} style={{ textTransform: "capitalize" }}>{s}</button>
-            ))}
-          </div>
+          <Segmented label="Filter by source" value={source} onChange={setSource} options={sources.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }))} />
         </div>
       </div>
 
@@ -161,7 +164,7 @@ export default function LedgerPage() {
                   <td><span className="badge" style={{ textTransform: "capitalize" }}>{t.source}</span></td>
                   <td className="small muted" style={{ maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }}>{t.note ?? ""}</td>
                   <td>
-                    <button className="btn btn-quiet icon-btn" aria-label={`Remove ${t.type} ${t.asset} on ${fmtDate(t.timestamp)}`} onClick={() => remove([t.id])}>
+                    <button className="btn btn-quiet icon-btn" aria-label={`Remove ${t.type} ${t.asset} on ${fmtDate(t.timestamp)}`} onClick={() => undoable(`Removed ${t.type.replace("_", " ")} of ${fmtAmt(t.amount)} ${t.asset}`, () => remove([t.id]))}>
                       <Icon name="close" size={14} />
                     </button>
                   </td>

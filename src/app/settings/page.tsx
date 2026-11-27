@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
+import { Segmented } from "@/components/Segmented";
+import { useToast } from "@/components/Toaster";
 import { PageHead, Panel } from "@/components/ui";
 import { METHOD_LABEL } from "@/lib/fifo";
 import { useLedger } from "@/lib/store";
@@ -69,7 +71,8 @@ function PassphraseForm({ cta, onSubmit }: { cta: string; onSubmit: (p: string) 
 
 export default function SettingsPage() {
   const { settings, setSettings, encrypted, enableVault, changePassphrase, disableVault, lockNow } = useLedger();
-  const [done, setDone] = useState("");
+  const toast = useToast();
+  const setDone = (text: string) => toast({ tone: "ok", text });
   const [changing, setChanging] = useState(false);
   const [confirmOff, setConfirmOff] = useState(false);
 
@@ -94,23 +97,19 @@ export default function SettingsPage() {
             <b>Tax rules</b>
             <p>India adds a VDA tax panel (s.115BBH: 30%, no loss set-off, losses as nil), a TDS estimate and a Schedule VDA export, and shows amounts in INR.</p>
           </div>
-          <div className="seg" role="group" aria-label="Tax rules">
-            <button type="button" aria-pressed={settings.region === "standard"} onClick={() => setSettings({ region: "standard" })}>Standard</button>
-            <button type="button" aria-pressed={settings.region === "india"} onClick={() => setSettings({ region: "india" })}>India</button>
-          </div>
+          <Segmented label="Tax rules" value={settings.region} onChange={(r) => setSettings({ region: r })} options={[{ value: "standard", label: "Standard" }, { value: "india", label: "India" }]} />
         </div>
         <div className="setting">
           <div>
             <b>Display currency</b>
             <p>{settings.region === "india" ? "India rules always use INR." : "INR uses European Central Bank reference rates on each transaction's date."}</p>
           </div>
-          <div className="seg" role="group" aria-label="Display currency">
-            {(["USD", "INR"] as const).map((c) => (
-              <button key={c} type="button" disabled={settings.region === "india"} aria-pressed={(settings.region === "india" ? "INR" : settings.currency) === c} onClick={() => setSettings({ currency: c })}>
-                {c}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Display currency"
+            value={settings.region === "india" ? "INR" : settings.currency}
+            onChange={(c) => setSettings({ currency: c })}
+            options={(["USD", "INR"] as const).map((c) => ({ value: c, label: c, disabled: settings.region === "india" }))}
+          />
         </div>
       </Panel>
 
@@ -193,12 +192,6 @@ export default function SettingsPage() {
           </>
         )}
       </Panel>
-      {done && (
-        <div className="notice notice-ok" role="status">
-          <Icon name="check" size={16} />
-          {done}
-        </div>
-      )}
 
       <Panel title="What leaves your device">
         <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>

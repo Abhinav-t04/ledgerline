@@ -41,18 +41,19 @@ test("sample → method switch → lot trail → India mode", async ({ page }) =
   await expect(page.getByText("Realized gain", { exact: true })).toBeVisible();
   const fifoGain = await page.locator(".stat-value").first().innerText();
 
-  await page.getByLabel("Cost-basis method").selectOption("hifo");
+  await page.getByRole("radio", { name: "HIFO" }).click();
   await expect(page.locator(".stat-value").first()).not.toHaveText(fifoGain);
 
   await page.getByRole("button", { name: "Compare methods" }).click();
   await expect(page.getByText("Same trades, four methods")).toBeVisible();
 
-  // Expand the newest sale's lot trail
+  // Expand the newest sale's lot trail: text summary and the animated flow diagram
   await page.locator(".row-btn").first().click();
   await expect(page.getByText(/used \d lot/)).toBeVisible();
+  await expect(page.locator("svg.lotflow")).toBeVisible();
 
   await page.goto("/settings");
-  await page.getByRole("button", { name: "India" }).click();
+  await page.getByRole("radio", { name: "India" }).click();
   await page.goto("/");
   await expect(page.getByText(/India · VDA tax, FY/)).toBeVisible();
   await expect(page.getByText("Losses not allowed")).toBeVisible();
@@ -103,9 +104,11 @@ test("import: known format, unknown format via mapper, undo", async ({ page }) =
   await page.goto("/ledger");
   await expect(page.getByText("other.csv")).toBeVisible();
   await page.getByRole("row", { name: /other\.csv/ }).getByRole("button", { name: "Undo import" }).click();
-  await page.getByRole("button", { name: "Remove 2" }).click();
-  await expect(page.getByText("other.csv")).toHaveCount(0);
-  await expect(page.getByText("coinbase.csv")).toBeVisible();
+  await expect(page.getByRole("cell", { name: /other\.csv/ })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: /coinbase\.csv/ })).toBeVisible();
+  // The toast can bring it back
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByRole("cell", { name: /other\.csv/ })).toBeVisible();
 });
 
 test("CSV export neutralises formulas", async ({ page }) => {
@@ -119,4 +122,32 @@ test("CSV export neutralises formulas", async ({ page }) => {
   await page.getByRole("button", { name: "Export holdings" }).click();
   const text = await (await (await dl).createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
   expect(text.split(/\r?\n/)[0]).toBe("asset,amount,cost_basis_usd,price_usd,value_usd");
+});
+
+test("command palette: open with Ctrl+K, filter, run", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load sample portfolio" }).click();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Command palette" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.type("lifo");
+  await expect(page.getByRole("option", { name: /Use LIFO/ })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "LIFO" })).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Control+k");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.type("backtest");
+  await expect(page.getByRole("option", { name: /Backtest DCA/ })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/backtest$/);
+});
+
+test("backtest playback runs and can be scrubbed", async ({ page }) => {
+  await page.goto("/backtest");
+  await expect(page.getByRole("button", { name: /Play the year/ })).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel("Scrub through time").fill("30");
+  await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
+  await page.getByRole("button", { name: /Play the year|Resume/ }).click();
+  await expect(page.getByRole("button", { name: "Pause playback" })).toBeVisible();
 });
