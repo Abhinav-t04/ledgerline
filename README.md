@@ -26,6 +26,8 @@
 
 ## Run it
 
+**Windows, one click:** double-click `run-local.cmd`. It installs on first run, builds, starts on http://localhost:3000 and opens your browser.
+
 ```bash
 npm install
 cp .env.example .env.local      # optional: ETHERSCAN_API_KEY, COINGECKO_API_KEY
