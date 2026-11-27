@@ -1,0 +1,26 @@
+// Generated from Kern icons v0.3 (geometric line set, 24px grid, 1.75 stroke).
+export const ICONS = {
+  "grid": "<path d=\"M4 4H11V11H4ZM13 4H17L20 7V11H13ZM4 13H11V20H4ZM13 13H20V20H13Z\"/>",
+  "upload": "<path d=\"M12 16V5M7 10L12 5L17 10M4 20H20\"/>",
+  "wallet": "<path d=\"M4 6H17V9M4 6V20H20V9H4M15 14.5H17\"/>",
+  "trend": "<path d=\"M4 17L9 12L13 16L20 9M15 9H20V14\"/>",
+  "list": "<path d=\"M9 6H20M9 12H20M9 18H20M4 5H6V7H4ZM4 11H6V13H4ZM4 17H6V19H4Z\"/>",
+  "download": "<path d=\"M12 4V15M7 10L12 15L17 10M4 20H20\"/>",
+  "search": "<path d=\"M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M16 16L20 20\"/>",
+  "sliders": "<path d=\"M4 7H8M12 7H20M4 17H14M18 17H20M8 5H12V9H8ZM14 15H18V19H14Z\"/>",
+  "trash": "<path d=\"M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7M10 11V16M14 11V16\"/>",
+  "check": "<path d=\"M5 12.5L9.5 17L19 7.5\"/>",
+  "bolt": "<path d=\"M13 3L5 13H11L10 21L18 11H12Z\"/>",
+  "close": "<path d=\"M6 6L18 18M18 6L6 18\"/>",
+  "arrow-right": "<path d=\"M4 12H19M13 6L19 12L13 18\"/>",
+  "file": "<path d=\"M6 3H14L19 8V21H6ZM14 3V8H19\"/>",
+  "layers": "<path d=\"M12 4L21 9L12 14L3 9ZM3 14L12 19L21 14\"/>",
+  "eye": "<path d=\"M2.5 12C5 7.5 8.5 5.5 12 5.5S19 7.5 21.5 12C19 16.5 15.5 18.5 12 18.5S5 16.5 2.5 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0\"/>",
+  "link": "<path d=\"M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1\"/>",
+  "arrow-out": "<path d=\"M7 17L17 7M8 7H17V16\"/>",
+  "calendar": "<path d=\"M4 5H16.5L20 8.5V20H4ZM4 10H20M8 3V7M12.5 3V7\"/>",
+  "bars": "<path d=\"M4 20H20M7 16V11M12 16V6M17 16V9\"/>",
+  "plus": "<path d=\"M12 5V19M5 12H19\"/>",
+  "shield": "<path d=\"M12 3L20 6V12c0 4.5-3.5 8-8 9c-4.5-1-8-4.5-8-9V6ZM9 12L11 14L15 10\"/>",
+} as const;
+export type IconName = keyof typeof ICONS;
