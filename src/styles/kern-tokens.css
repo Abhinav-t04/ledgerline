@@ -1,0 +1,80 @@
+/* Kern design tokens v0.3 (2026-11-27). Source of truth: OKLCH values on the Kern canvas (Color specifications board). */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+:root {
+  /* Stone (neutral, H85) */
+  --stone-0:#FBFAF7; --stone-50:#F4F2EF; --stone-100:#E6E4E0; --stone-200:#D5D2CD; --stone-300:#BAB7B1;
+  --stone-400:#98958E; --stone-500:#78746D; --stone-600:#5B5851; --stone-700:#423F3A; --stone-800:#2B2924;
+  --stone-900:#181714; --stone-950:#0F0E0C; --stone-1000:#080706;
+  /* Volt (H127, default brand) */
+  --volt-50:#F4F9EE; --volt-100:#E2F2CE; --volt-200:#C6E49D; --volt-300:#A8D169; --volt-400:#8ABB29; --volt-500:#73A000;
+  --volt-600:#608603; --volt-700:#4D6D00; --volt-800:#3B5400; --volt-900:#293D00; --volt-950:#1B2A00;
+  /* Lagoon (H205) */
+  --lagoon-50:#EFF9FA; --lagoon-100:#D3F2F5; --lagoon-200:#A5E4EC; --lagoon-300:#73D2DD; --lagoon-400:#33BCC9; --lagoon-500:#07A2AF;
+  --lagoon-600:#088792; --lagoon-700:#036E77; --lagoon-800:#03555C; --lagoon-900:#013D43; --lagoon-950:#002A2E;
+  /* Mulberry (H352) */
+  --mulberry-50:#FFF3F8; --mulberry-100:#FFE2ED; --mulberry-200:#FFC4DD; --mulberry-300:#FCA0C9; --mulberry-400:#ED7DB1; --mulberry-500:#D75E9A;
+  --mulberry-600:#BE4282; --mulberry-700:#A02B6A; --mulberry-800:#801B52; --mulberry-900:#5E123B; --mulberry-950:#3E1028;
+  /* Cobalt (H266) */
+  --cobalt-50:#F3F7FE; --cobalt-100:#E3EBFE; --cobalt-200:#C6D7FE; --cobalt-300:#A4C0FF; --cobalt-400:#7FA4FF; --cobalt-500:#5D88F8;
+  --cobalt-600:#456EE0; --cobalt-700:#3256C1; --cobalt-800:#23409C; --cobalt-900:#182E73; --cobalt-950:#11204B;
+  /* Status (separate from brand) */
+  --danger-100:#FEE4E2; --danger-300:#FEA5A2; --danger-700:#AC2531; --danger-950:#3C1616;
+  --warning-100:#F5EAD1; --warning-300:#E4BC53; --warning-700:#785C00; --warning-950:#2F2200;
+  --success-100:#DFF2DC; --success-300:#8FD687; --success-700:#2D7226; --success-950:#112B0E;
+
+  /* Project accent: swap these four lines per project (volt | lagoon | mulberry | cobalt) */
+  --accent-200:var(--volt-200); --accent-300:var(--volt-300); --accent-400:var(--volt-400); --accent-700:var(--volt-700);
+
+  /* Type */
+  --font-display:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;
+  --font-sans:'Instrument Sans','Helvetica Neue',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --text-display:72px/72px; --text-h1:44px/48px; --text-h2:30px/36px; --text-h3:20px/28px;
+  --text-body:16px/24px; --text-small:14px/20px; --text-label:12px/16px;
+
+  /* Space (4 px base) */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px; --s9:96px;
+  /* Shape */
+  --radius:2px; --cut-sm:4px; --cut-md:8px; --cut-lg:16px;
+  --focus-width:2px; --focus-gap:2px;
+  /* Motion */
+  --dur-instant:0ms; --dur-fast:120ms; --dur-base:200ms; --dur-slow:320ms; --dur-page:480ms;
+  --ease-standard:cubic-bezier(0.2,0,0,1); --ease-enter:cubic-bezier(0,0,0,1); --ease-exit:cubic-bezier(0.3,0,1,1);
+
+  /* Light theme (default) */
+  --bg-canvas:var(--stone-50); --bg-surface:var(--stone-0); --bg-raised:var(--stone-100); --line:var(--stone-200); --line-strong:var(--stone-950);
+  --text-primary:var(--stone-950); --text-secondary:var(--stone-600); --text-disabled:var(--stone-500);
+  --accent-fill:var(--accent-300); --accent-fill-hover:var(--accent-200); --accent-fill-pressed:var(--accent-400); --on-accent:var(--stone-950);
+  --accent-text:var(--accent-700); --link:var(--cobalt-700); --focus:var(--cobalt-700);
+  --danger:var(--danger-700); --danger-tint:var(--danger-100); --warning:var(--warning-700); --warning-tint:var(--warning-100);
+  --success:var(--success-700); --success-tint:var(--success-100); --info:var(--stone-700); --info-tint:var(--stone-100);
+}
+
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg-canvas:var(--stone-1000); --bg-surface:var(--stone-950); --bg-raised:var(--stone-900); --line:var(--stone-800); --line-strong:var(--stone-50);
+  --text-primary:var(--stone-50); --text-secondary:var(--stone-400); --text-disabled:var(--stone-500);
+  --accent-text:var(--accent-300); --link:var(--cobalt-300); --focus:var(--cobalt-300);
+  --danger:var(--danger-300); --danger-tint:var(--danger-950); --warning:var(--warning-300); --warning-tint:var(--warning-950);
+  --success:var(--success-300); --success-tint:var(--success-950); --info:var(--stone-300); --info-tint:var(--stone-900);
+}}
+:root[data-theme="dark"] {
+  --bg-canvas:var(--stone-1000); --bg-surface:var(--stone-950); --bg-raised:var(--stone-900); --line:var(--stone-800); --line-strong:var(--stone-50);
+  --text-primary:var(--stone-50); --text-secondary:var(--stone-400); --text-disabled:var(--stone-500);
+  --accent-text:var(--accent-300); --link:var(--cobalt-300); --focus:var(--cobalt-300);
+  --danger:var(--danger-300); --danger-tint:var(--danger-950); --warning:var(--warning-300); --warning-tint:var(--warning-950);
+  --success:var(--success-300); --success-tint:var(--success-950); --info:var(--stone-300); --info-tint:var(--stone-900);
+}
+
+@media (prefers-reduced-motion: reduce) { :root { --dur-fast:0ms; --dur-base:0ms; --dur-slow:0ms; --dur-page:0ms; } }
+
+/* The cut: apply to solid actions and icon containers only */
+.kern-cut-sm{clip-path:polygon(0 0,calc(100% - var(--cut-sm)) 0,100% var(--cut-sm),100% 100%,0 100%)}
+.kern-cut{clip-path:polygon(0 0,calc(100% - var(--cut-md)) 0,100% var(--cut-md),100% 100%,0 100%)}
+.kern-cut-lg{clip-path:polygon(0 0,calc(100% - var(--cut-lg)) 0,100% var(--cut-lg),100% 100%,0 100%)}
+/* Focus for cut shapes: wrap the control; clip-path would hide an outline */
+.kern-focus-wrap{display:inline-flex;padding:var(--focus-width);clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.kern-focus-wrap:focus-within{background:var(--focus)}
+.kern-focus-wrap>.kern-focus-gap{display:inline-flex;padding:var(--focus-gap);background:var(--bg-canvas);clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+.kern-focus-wrap:not(:focus-within)>.kern-focus-gap{background:transparent}
+:where(input,textarea,select,a,button:not(.kern-cut)):focus-visible{outline:none;box-shadow:0 0 0 var(--focus-gap) var(--bg-canvas),0 0 0 calc(var(--focus-gap) + var(--focus-width)) var(--focus)}
