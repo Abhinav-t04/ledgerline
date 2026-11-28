@@ -10,6 +10,6 @@ export function GET() {
     wallet: { provider: pickProvider(env), etherscanKey: !!env.ETHERSCAN_API_KEY },
     prices: { coingeckoKey: !!env.COINGECKO_API_KEY },
     fx: { provider: "Frankfurter (ECB reference rates)" },
-    version: "1.4.0",
+    version: "1.4.1",
   });
 }

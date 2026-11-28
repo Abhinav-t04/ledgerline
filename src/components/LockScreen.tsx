@@ -37,10 +37,10 @@ export function LockScreen() {
   return (
     <div className="lock">
       <form className="lock-card panel rise" onSubmit={submit} aria-labelledby="lock-title">
-        <span className="brand-tile kern-cut" style={{ width: 44, height: 44 }}>
+        <span className="brand-tile kern-cut brand-tile-lg">
           <Icon name="lock" size={22} />
         </span>
-        <h1 id="lock-title" style={{ font: "600 30px/36px var(--font-display)" }}>Ledger locked</h1>
+        <h1 className="lock-title" id="lock-title">Ledger locked</h1>
         <p className="muted">Your data is encrypted on this device. Enter your passphrase to open it.</p>
         <label className="field">
           <span className="label">Passphrase</span>
@@ -65,8 +65,8 @@ export function LockScreen() {
             <Icon name="shield" size={16} />
             <div>
               Without the passphrase the data can't be recovered, by design. You can erase it and start again (re-import your CSVs).
-              <div className="actions" style={{ marginTop: 8 }}>
-                <button type="button" className="btn btn-ghost btn-sm" style={{ color: "var(--danger)" }} onClick={eraseVault}>
+              <div className="actions mt-2">
+                <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={eraseVault}>
                   Erase and start over
                 </button>
                 <button type="button" className="btn btn-quiet btn-sm" onClick={() => setConfirmErase(false)}>

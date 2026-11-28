@@ -60,7 +60,7 @@ export default function Overview() {
   if (!txs.length) {
     return (
       <div className="panel hero-grid">
-        <div className="stack" style={{ gap: 20 }}>
+        <div className="stack gap-5">
           <span className="label">Private crypto gains and tax</span>
           <h2 className="hero-title">Every trade, one ledger, real gains.</h2>
           <p className="muted hero-lead">
@@ -159,7 +159,7 @@ export default function Overview() {
               </tbody>
             </table>
           </div>
-          <p className="small muted" style={{ padding: "12px 20px" }}>
+          <p className="small muted pad-note">
             The total cost is the same under every method; it only moves between this year&apos;s sales and what you still hold. Which methods are allowed depends on your country. Ask a tax professional before switching.
           </p>
         </Panel>
@@ -171,7 +171,7 @@ export default function Overview() {
           title={`India · VDA tax, FY ${report.fy}`}
           right={
             <div className="actions">
-              <select className="select" style={{ width: "auto", height: 34 }} value={fy} onChange={(e) => setFy(e.target.value)} aria-label="Financial year">
+              <select className="select w-auto h-seg" value={fy} onChange={(e) => setFy(e.target.value)} aria-label="Financial year">
                 {(fys.length ? fys : [fy]).map((f) => <option key={f} value={f}>FY {f}</option>)}
               </select>
               <button className="btn btn-ghost btn-sm" data-tour="india-csv" disabled={!report.rows.length} onClick={() => download(`schedule-vda-FY${report.fy}.csv`, scheduleVdaCsv(report.rows))}>
@@ -180,29 +180,29 @@ export default function Overview() {
             </div>
           }
         >
-          <div className="grid grid-4" style={{ gap: 0 }}>
-            <div className="stat" style={{ padding: "0 20px 0 0" }}>
+          <div className="grid grid-4 gap-0">
+            <div className="stat stat-first">
               <span className="label">Taxable income</span>
               <Ticker className="stat-value" value={report.taxableInr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Sum of gains only</span>
             </div>
-            <div className="stat" style={{ padding: "0 20px" }}>
+            <div className="stat stat-mid">
               <span className="label">Tax at 30%</span>
               <Ticker className="stat-value" value={report.taxAt30Inr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Plus surcharge and cess as applicable</span>
             </div>
-            <div className="stat" style={{ padding: "0 20px" }}>
+            <div className="stat stat-mid">
               <span className="label">Losses not allowed</span>
               <Ticker className={`stat-value ${report.ignoredLossInr < 0 ? "down" : ""}`} value={report.ignoredLossInr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Net result {fmtSignedMoney(report.netInr, "INR")}</span>
             </div>
-            <div className="stat" style={{ padding: "0 0 0 20px" }}>
+            <div className="stat stat-last">
               <span className="label">1% TDS (estimate)</span>
               <Ticker className="stat-value" value={report.tdsEstimateInr} format={(n) => fmtMoney(n, "INR", true)} />
               <span className="stat-sub">Check Form 26AS for actual</span>
             </div>
           </div>
-          <p className="small muted" style={{ marginTop: 16 }}>
+          <p className="small muted mt-4">
             Under s.115BBH each transfer stands alone: only the cost of acquisition is deducted (fees aren&apos;t), and a loss counts as nil. It can&apos;t reduce gains on other coins or be carried forward.
             Cost is converted at the rate on the buy date, sale value at the rate on the sale date. {report.rows.some((r) => r.rateGap) && "Some dates fall outside the loaded rates; check those rows."}
           </p>
@@ -231,13 +231,13 @@ export default function Overview() {
             {u.rows.map((h) => {
               const share = h.value != null ? (h.value / total) * 100 : 0;
               return (
-                <div key={h.asset} className="stack" style={{ gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <div key={h.asset} className="stack gap-2">
+                  <div className="row-between">
                     <Asset ticker={h.asset} />
                     <span className="mono small">{h.value != null ? `${share.toFixed(1)}%` : "no price"}</span>
                   </div>
-                  <div style={{ height: 6, background: "var(--bg-raised)", borderRadius: 2 }}>
-                    <div style={{ width: `${share}%`, height: "100%", background: "var(--series-1)", borderRadius: 2, transition: "width var(--dur-slow) var(--ease-standard)" }} />
+                  <div className="bar-track">
+                    <div className="bar-fill" style={{ width: `${share}%` }} />
                   </div>
                 </div>
               );

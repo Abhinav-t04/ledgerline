@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+
+- **Kern tokens everywhere.** The stylesheet no longer holds loose pixel, colour, shadow or layer values: spacing, type sizes, control heights, radii, scrims, shadows, focus rings, widths and z-index layers all come from Kern or from a small project token block built on it. Breakpoints and 1px hairlines are the only literals left, because CSS cannot read variables there.
+- **No inline styles** except values that are computed at run time (the tour spotlight position, bar widths, skeleton sizes, entrance delays, the lot-flow origin). Everything else moved to token-based classes.
+- Chart colour fallback now uses the theme variables instead of copied hex values.
+
 ## 1.4.0
 
 - **Guided tour** that points at every number, column and button and says what it does. It runs by itself the first time you open each page (the app frame first), and can be replayed from **Help and tour** in the menu, the `?` key or the command palette. Options: tour this page, walk through the whole app, explore with sample data, reset what has been shown.

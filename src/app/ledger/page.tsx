@@ -76,7 +76,7 @@ export default function LedgerPage() {
             {confirmClear ? (
               <>
                 <button className="btn btn-ghost" onClick={() => setConfirmClear(false)}>Keep</button>
-                <button className="btn btn-ghost" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => { undoable(`Cleared ${txs.length} transactions`, clear); setConfirmClear(false); }}>
+                <button className="btn btn-ghost btn-danger" onClick={() => { undoable(`Cleared ${txs.length} transactions`, clear); setConfirmClear(false); }}>
                   <Icon name="trash" size={16} /> Clear all {txs.length}
                 </button>
               </>
@@ -90,11 +90,11 @@ export default function LedgerPage() {
       {(missing.targets.length > 0 || missing.unsupported.length > 0) && (
         <div className="notice notice-warn" role="status" data-tour="missing-prices">
           <Icon name="bolt" size={16} />
-          <div style={{ flex: 1 }}>
+          <div className="flex-1">
             <strong>{missing.targets.length} transaction{missing.targets.length === 1 ? " is" : "s are"} missing a USD price</strong>, usually crypto-to-crypto trades. Without one, the sale is skipped or its cost counts as zero.
             {missing.unsupported.length > 0 && <> No price source for: {missing.unsupported.join(", ")}.</>}
             {missing.targets.length > 0 && (
-              <div className="actions" style={{ marginTop: 8 }}>
+              <div className="actions mt-2">
                 <button className="btn btn-ghost btn-sm" onClick={fill} disabled={!!filling}>
                   {filling ? `Looking up ${filling.done}/${filling.total}…` : `Fill ${uniqueLookups(missing.targets).length} prices from CoinGecko`}
                 </button>
@@ -114,9 +114,9 @@ export default function LedgerPage() {
                 {[...batches].reverse().map((b) => (
                   <tr key={b.id}>
                     <td className="mono">{fmtDate(b.createdAt)}</td>
-                    <td>{b.label} <span className="badge" style={{ textTransform: "capitalize" }}>{b.source}</span></td>
+                    <td>{b.label} <span className="badge capitalize">{b.source}</span></td>
                     <td className="num">{b.count}</td>
-                    <td style={{ textAlign: "right" }}>
+                    <td className="text-right">
                       <button className="btn btn-quiet btn-sm" onClick={() => undoable(`Removed ${b.count} transactions from ${b.label}`, () => removeBatch(b.id))}>
                         Undo import
                       </button>
@@ -130,7 +130,7 @@ export default function LedgerPage() {
       )}
 
       <div className="form-row rise" data-tour="filters">
-        <div className="field" style={{ flex: "1 1 260px" }}>
+        <div className="field grow-md">
           <label className="label" htmlFor="q">Search</label>
           <input id="q" className="input" placeholder="Asset, type or note" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
@@ -158,11 +158,11 @@ export default function LedgerPage() {
                   <td className="num">{fmtAmt(t.amount)}</td>
                   <td className="num">
                     {fmtUsd(t.priceUsd)}
-                    {t.priceSource === "filled" && <span className="badge" title="Filled from CoinGecko daily close" style={{ marginLeft: 6 }}>filled</span>}
+                    {t.priceSource === "filled" && <span className="badge ml-2" title="Filled from CoinGecko daily close">filled</span>}
                   </td>
                   <td className="num">{fmtUsd(t.feeUsd)}</td>
-                  <td><span className="badge" style={{ textTransform: "capitalize" }}>{t.source}</span></td>
-                  <td className="small muted" style={{ maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis" }}>{t.note ?? ""}</td>
+                  <td><span className="badge capitalize">{t.source}</span></td>
+                  <td className="small muted cell-note">{t.note ?? ""}</td>
                   <td>
                     <button className="btn btn-quiet icon-btn" aria-label={`Remove ${t.type} ${t.asset} on ${fmtDate(t.timestamp)}`} onClick={() => undoable(`Removed ${t.type.replace("_", " ")} of ${fmtAmt(t.amount)} ${t.asset}`, () => remove([t.id]))}>
                       <Icon name="close" size={14} />

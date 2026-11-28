@@ -41,7 +41,7 @@ export default function WhyPage() {
           {PROBLEM.map((p) => (
             <div key={p.title} className="panel panel-body">
               <b>{p.title}</b>
-              <p className="muted" style={{ margin: "8px 0 0" }}>{p.body} <Cite id={p.cite} /></p>
+              <p className="muted m-top-2">{p.body} <Cite id={p.cite} /></p>
             </div>
           ))}
         </div>
@@ -57,7 +57,7 @@ export default function WhyPage() {
             <div key={m.label} className="panel panel-body">
               <span className="small muted">{m.label}</span>
               <div className="why-big">{m.value}</div>
-              <p className="small muted" style={{ margin: 0 }}>{m.note} <Cite id={m.cite} /></p>
+              <p className="small muted m0">{m.note} <Cite id={m.cite} /></p>
             </div>
           ))}
         </div>
@@ -96,7 +96,7 @@ export default function WhyPage() {
             <div key={d.title} className="panel panel-body why-card">
               <Icon name={d.icon as IconName} size={22} />
               <b>{d.title}</b>
-              <p className="muted" style={{ margin: 0 }}>{d.body}</p>
+              <p className="muted m0">{d.body}</p>
             </div>
           ))}
         </div>

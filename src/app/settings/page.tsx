@@ -38,16 +38,16 @@ function PassphraseForm({ cta, onSubmit }: { cta: string; onSubmit: (p: string) 
       }}
     >
       <div className="form-row">
-        <label className="field" style={{ flex: "1 1 220px" }}>
+        <label className="field grow-sm">
           <span className="label">Passphrase</span>
           <input className="input" type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} />
         </label>
-        <label className="field" style={{ flex: "1 1 220px" }}>
+        <label className="field grow-sm">
           <span className="label">Repeat it</span>
           <input className="input" type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} aria-invalid={!!b && a !== b} />
         </label>
       </div>
-      <div className="stack" style={{ gap: 6 }}>
+      <div className="stack gap-2">
         <div className="meter-bar" aria-hidden>
           <i style={{ width: `${Math.min(100, (s.bits / 90) * 100)}%`, background: color }} />
         </div>
@@ -126,7 +126,7 @@ function DataSources() {
               <b>{r.name}</b>
               <p>{r.detail}</p>
               {pr && pr.state !== "idle" && (
-                <p role="status" style={{ color: pr.state === "ok" ? "var(--success)" : pr.state === "fail" ? "var(--danger)" : undefined }}>
+                <p role="status" className={pr.state === "ok" ? "text-ok" : pr.state === "fail" ? "text-danger" : undefined}>
                   {pr.state === "ok" ? "✓ " : pr.state === "fail" ? "✕ " : ""}{pr.text}
                 </p>
               )}
@@ -137,7 +137,7 @@ function DataSources() {
           </div>
         );
       })}
-      <div className="setting" style={{ display: "block" }}>
+      <div className="setting block">
         <b>Add your own keys (optional)</b>
         <p>
           Keys live on the server in <span className="mono">.env.local</span>, never in the browser. Copy <span className="mono">.env.example</span> to <span className="mono">.env.local</span>, paste a free Etherscan key and/or a CoinGecko demo key, and restart. Without keys everything above still works through public APIs.
@@ -186,7 +186,7 @@ function YourData() {
         <div>
           <b>Restore</b>
           <p>Replaces what is here with a backup you saved earlier. The file is checked before anything changes, and you can undo.</p>
-          {err && <p role="alert" style={{ color: "var(--danger)" }}>{err}</p>}
+          {err && <p className="text-danger" role="alert">{err}</p>}
         </div>
         <>
           <input ref={file} type="file" accept="application/json,.json" hidden aria-label="Backup file" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -200,7 +200,7 @@ function YourData() {
         </div>
         {confirmErase ? (
           <div className="actions">
-            <button className="btn btn-ghost" style={{ color: "var(--danger)" }} onClick={() => { const before = snapshot(); clear(); setConfirmErase(false); toast({ tone: "ok", text: "All transactions erased.", action: { label: "Undo", run: () => restore(before) } }); }}>Erase {txs.length}</button>
+            <button className="btn btn-ghost text-danger" onClick={() => { const before = snapshot(); clear(); setConfirmErase(false); toast({ tone: "ok", text: "All transactions erased.", action: { label: "Undo", run: () => restore(before) } }); }}>Erase {txs.length}</button>
             <button className="btn btn-quiet" onClick={() => setConfirmErase(false)}>Keep them</button>
           </div>
         ) : (
@@ -232,7 +232,7 @@ export default function SettingsPage() {
             <b>Cost-basis method</b>
             <p>Which purchase a sale is matched against. Changing it recalculates everything instantly; nothing is lost.</p>
           </div>
-          <select className="select" style={{ width: "auto" }} value={settings.method} onChange={(e) => save({ method: e.target.value as CostMethod }, `Cost basis is now ${METHOD_LABEL[e.target.value as CostMethod]}. Everything recalculated.`)} aria-label="Cost-basis method">
+          <select className="select w-auto" value={settings.method} onChange={(e) => save({ method: e.target.value as CostMethod }, `Cost basis is now ${METHOD_LABEL[e.target.value as CostMethod]}. Everything recalculated.`)} aria-label="Cost-basis method">
             {(Object.keys(METHOD_LABEL) as CostMethod[]).map((m) => (
               <option key={m} value={m}>{METHOD_LABEL[m]}</option>
             ))}
@@ -266,9 +266,9 @@ export default function SettingsPage() {
         flush
       >
         {!encrypted ? (
-          <div className="setting" style={{ display: "block" }}>
+          <div className="setting block">
             <b>Encrypt your ledger on this device</b>
-            <p style={{ marginBottom: 16 }}>
+            <p className="mb-4">
               Your trades are stored in this browser. Turn on the vault and they&apos;re encrypted with a key made from your passphrase (AES-256-GCM, PBKDF2 with 600,000 rounds). The passphrase is never stored or sent anywhere. If you forget it, the data can&apos;t be recovered.
             </p>
             <PassphraseForm
@@ -286,7 +286,7 @@ export default function SettingsPage() {
                 <b>Lock automatically</b>
                 <p>After this long without activity, the ledger is cleared from memory and needs the passphrase again.</p>
               </div>
-              <select className="select" style={{ width: "auto" }} value={settings.autoLockMinutes} onChange={(e) => save({ autoLockMinutes: Number(e.target.value) }, Number(e.target.value) ? `Locks after ${e.target.value} idle minutes.` : "Auto-lock is off.")} aria-label="Auto-lock">
+              <select className="select w-auto" value={settings.autoLockMinutes} onChange={(e) => save({ autoLockMinutes: Number(e.target.value) }, Number(e.target.value) ? `Locks after ${e.target.value} idle minutes.` : "Auto-lock is off.")} aria-label="Auto-lock">
                 {[5, 15, 30, 60, 0].map((m) => (
                   <option key={m} value={m}>{m ? `${m} minutes` : "Never"}</option>
                 ))}
@@ -299,8 +299,8 @@ export default function SettingsPage() {
               </div>
               <button className="btn btn-ghost" onClick={lockNow}><Icon name="lock" size={16} /> Lock</button>
             </div>
-            <div className="setting" style={{ display: "block" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+            <div className="setting block">
+              <div className="row-between gap-4">
                 <div>
                   <b>Change passphrase</b>
                   <p>Re-encrypts everything with a new key.</p>
@@ -308,7 +308,7 @@ export default function SettingsPage() {
                 {!changing && <button className="btn btn-ghost" onClick={() => setChanging(true)}>Change</button>}
               </div>
               {changing && (
-                <div style={{ marginTop: 16 }}>
+                <div className="mt-4">
                   <PassphraseForm
                     cta="Re-encrypt with new passphrase"
                     onSubmit={async (p) => {
@@ -327,7 +327,7 @@ export default function SettingsPage() {
               </div>
               {confirmOff ? (
                 <div className="actions">
-                  <button className="btn btn-ghost" style={{ color: "var(--danger)" }} onClick={async () => { await disableVault(); setConfirmOff(false); setDone("Encryption is off."); }}>
+                  <button className="btn btn-ghost text-danger" onClick={async () => { await disableVault(); setConfirmOff(false); setDone("Encryption is off."); }}>
                     Turn off
                   </button>
                   <button className="btn btn-quiet" onClick={() => setConfirmOff(false)}>Keep it on</button>
@@ -345,7 +345,7 @@ export default function SettingsPage() {
       <YourData />
 
       <Panel tour="leaves" title="What leaves your device">
-        <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+        <ul className="small note-list">
           <li>Coin names (e.g. BTC) for live prices, and coin + date for missing prices, sent to this app&apos;s server, which asks CoinGecko.</li>
           <li>A wallet address you look up, sent to Blockscout (or Etherscan if you add a key) through this app&apos;s server.</li>
           <li>Date ranges for INR exchange rates (European Central Bank data via Frankfurter).</li>

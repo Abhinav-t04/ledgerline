@@ -33,7 +33,7 @@ export function Sparkline({ asset, days = 90 }: { asset: string; days?: number }
   }, [asset, days]);
 
   if (!COINGECKO_IDS[asset]) return <span className="muted small">–</span>;
-  if (!pts || pts.length < 2) return <span className="skeleton" style={{ width: 96, height: 24 }} aria-hidden />;
+  if (!pts || pts.length < 2) return <span className="skeleton spark-sk" aria-hidden />;
   const W = 96, H = 24;
   const min = Math.min(...pts), max = Math.max(...pts);
   const d = pts.map((p, i) => `${i ? "L" : "M"}${((i / (pts.length - 1)) * W).toFixed(1)},${(H - 2 - ((p - min) / (max - min || 1)) * (H - 4)).toFixed(1)}`).join(" ");

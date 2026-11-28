@@ -89,7 +89,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
         <div className="rail-foot">
           <button className="kbd-hint" data-tour="palette" onClick={() => window.dispatchEvent(new Event("ledgerline:palette"))} aria-label="Open command palette">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="search" size={14} /> <span className="kbd-text">Search</span></span>
+            <span className="inline-row gap-2"><Icon name="search" size={14} /> <span className="kbd-text">Search</span></span>
             <kbd>Ctrl K</kbd>
           </button>
           {status === "ready" && (

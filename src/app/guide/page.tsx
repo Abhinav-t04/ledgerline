@@ -67,9 +67,9 @@ export default function GuidePage() {
           {step === 0 && (
             <Panel title="Which tax rules apply to you?">
               <div className="stack">
-                <p className="muted" style={{ margin: 0 }}>This decides how gains are worked out and which extra reports appear. You can change it any time in Settings.</p>
+                <p className="muted m0">This decides how gains are worked out and which extra reports appear. You can change it any time in Settings.</p>
                 <Segmented label="Tax rules" value={settings.region} onChange={(r) => setSettings({ region: r })} options={[{ value: "standard", label: "Standard (USD)" }, { value: "india", label: "India (VDA, INR)" }]} />
-                <p className="small muted" style={{ margin: 0 }}>
+                <p className="small muted m0">
                   {india
                     ? "India mode: flat 30% on each gain, only the cost of acquisition is deductible (fees are excluded), losses show as nil with no set-off, a 1% TDS estimate, financial years April to March, amounts in INR."
                     : "Standard mode: gains are sale proceeds minus cost basis under the method you pick next, short or long term by holding period, shown in USD."}
@@ -100,14 +100,14 @@ export default function GuidePage() {
                   <button className="btn btn-ghost btn-sm" onClick={() => { loadSample(); toast({ tone: "ok", text: "Sample portfolio loaded." }); }}>Load the sample</button>
                 </div>
               </div>
-              <p className="small muted" style={{ marginBottom: 0 }}>Come back to this page after importing; your progress here is just the data in the ledger.</p>
+              <p className="small muted mb-0">Come back to this page after importing; your progress here is just the data in the ledger.</p>
             </Panel>
           )}
 
           {step === 2 && (
             <Panel title="Does the data look right?">
               {!txs.length ? (
-                <p className="muted" style={{ margin: 0 }}>Nothing loaded yet. Go back one step to bring in your trades.</p>
+                <p className="muted m0">Nothing loaded yet. Go back one step to bring in your trades.</p>
               ) : (
                 <div className="stack">
                   <ul className="checks">
@@ -129,7 +129,7 @@ export default function GuidePage() {
           {step === 3 && (
             <Panel title="Pick a cost-basis method">
               <div className="stack">
-                <p className="muted" style={{ margin: 0 }}>The method decides which purchase each sale is matched against. Below is what each one would give on your data. Check which methods your tax authority allows before choosing.</p>
+                <p className="muted m0">The method decides which purchase each sale is matched against. Below is what each one would give on your data. Check which methods your tax authority allows before choosing.</p>
                 <div className="grid grid-4">
                   {comparison.map((c) => {
                     const on = settings.method === c.method;
@@ -143,7 +143,7 @@ export default function GuidePage() {
                     );
                   })}
                 </div>
-                {!txs.length && <p className="small muted" style={{ margin: 0 }}>Load some trades first to see real figures.</p>}
+                {!txs.length && <p className="small muted m0">Load some trades first to see real figures.</p>}
               </div>
             </Panel>
           )}
@@ -151,7 +151,7 @@ export default function GuidePage() {
           {step === 4 && (
             <Panel title="Review the result" right={<span className="badge">{METHOD_LABEL[settings.method]}</span>}>
               {!txs.length ? (
-                <p className="muted" style={{ margin: 0 }}>Nothing to review yet.</p>
+                <p className="muted m0">Nothing to review yet.</p>
               ) : (
                 <div className="stack">
                   <div className="grid grid-4">
@@ -161,11 +161,11 @@ export default function GuidePage() {
                     <div><span className="small muted">Income</span><div className="why-big">{money(fifo.income)}</div></div>
                   </div>
                   {report && (
-                    <p className="small" style={{ margin: 0 }}>
+                    <p className="small m0">
                       India, FY {report.fy}: taxable gain {fmtMoney(report.taxableInr, "INR")} · tax at 30% before cess {fmtMoney(report.taxAt30Inr, "INR")} · TDS estimate {fmtMoney(report.tdsEstimateInr, "INR")}. Losses are reported as nil.
                     </p>
                   )}
-                  <p className="small muted" style={{ margin: 0 }}>Open any sale on the Overview page to see the exact purchases it used. That is the page to show an accountant.</p>
+                  <p className="small muted m0">Open any sale on the Overview page to see the exact purchases it used. That is the page to show an accountant.</p>
                   <div className="actions"><Link className="btn btn-ghost btn-sm" href="/">Open the Overview</Link></div>
                 </div>
               )}
@@ -175,21 +175,21 @@ export default function GuidePage() {
           {step === 5 && (
             <Panel title="Export your files">
               <div className="stack">
-                <p className="muted" style={{ margin: 0 }}>These are working files for your accountant or your own return. They are not filed anywhere.</p>
+                <p className="muted m0">These are working files for your accountant or your own return. They are not filed anywhere.</p>
                 <div className="actions">
                   <button className="btn btn-primary kern-cut" disabled={!fifo.disposals.length} onClick={() => save(`ledgerline-disposals-${settings.method}.csv`, disposalsToCsv(fifo.disposals))}><Icon name="download" size={16} /> Gains CSV</button>
                   <button className="btn btn-ghost" disabled={!fifo.holdings.length} onClick={() => save("ledgerline-holdings.csv", holdingsToCsv(fifo.holdings.map((h) => ({ asset: h.asset, amount: h.amount, costBasis: h.costBasis }))))}><Icon name="download" size={16} /> Holdings CSV</button>
                   {report && <button className="btn btn-ghost" disabled={!report.rows.length} onClick={() => save(`schedule-vda-FY${report.fy}.csv`, scheduleVdaCsv(report.rows))}><Icon name="download" size={16} /> Schedule VDA working CSV</button>}
                   <Link className="btn btn-quiet" href="/settings">Back up everything</Link>
                 </div>
-                <p className="small muted" style={{ margin: 0 }}>Not tax advice. Have a qualified accountant review before you file. <Link href="/why#faq">Read the FAQ</Link>.</p>
+                <p className="small muted m0">Not tax advice. Have a qualified accountant review before you file. <Link href="/why#faq">Read the FAQ</Link>.</p>
               </div>
             </Panel>
           )}
         </motion.div>
       </AnimatePresence>
 
-      <div className="actions" style={{ justifyContent: "space-between" }}>
+      <div className="actions justify-between">
         <button className="btn btn-quiet" data-tour="g-back" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Back</button>
         {step < STEPS.length - 1 ? (
           <button className="btn btn-primary kern-cut" data-tour="g-next" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>

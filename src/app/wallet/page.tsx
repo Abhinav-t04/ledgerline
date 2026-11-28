@@ -58,7 +58,7 @@ export default function WalletPage() {
           lookup(address);
         }}
       >
-        <div className="field" style={{ flex: "1 1 420px" }}>
+        <div className="field grow-lg">
           <label className="label" htmlFor="addr">Address</label>
           <input id="addr" className="input mono" placeholder="0x…" value={address} onChange={(e) => setAddress(e.target.value)} spellCheck={false} autoComplete="off" />
         </div>
@@ -80,13 +80,13 @@ export default function WalletPage() {
 
       <Panel tour="public" title="Test it on real public wallets" right={<span className="badge"><Icon name="shield" size={12} /> Published by the organisations</span>}>
         <div className="stack">
-          <p className="small muted" style={{ margin: 0 }}>These are donation addresses the organisations themselves publish. They are public by design, so they make a safe live test. Each links to the page where the address is published.</p>
+          <p className="small muted m0">These are donation addresses the organisations themselves publish. They are public by design, so they make a safe live test. Each links to the page where the address is published.</p>
           <div className="pw-grid">
             {PUBLIC_WALLETS.map((p) => (
               <div key={p.id} className="pw">
                 <div>
                   <b>{p.name}</b>
-                  <p className="small muted" style={{ margin: "2px 0 6px" }}>{p.what}</p>
+                  <p className="small muted m-tight">{p.what}</p>
                   <span className="mono small">{short(p.address)}</span> · <a className="small" href={p.source.url} target="_blank" rel="noreferrer">source</a>
                 </div>
                 <button type="button" className="btn btn-ghost btn-sm" disabled={loading} onClick={() => { setAddress(p.address); lookup(p.address); }}>
@@ -168,12 +168,12 @@ export default function WalletPage() {
             </Panel>
             <Panel tour="tokens" title="Token balances">
               <div className="stack">
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <div className="row-between">
                   <Asset ticker="ETH" />
                   <span className="mono">{fmtAmt(w.ethBalance)}</span>
                 </div>
                 {(allTokens ? w.tokens : w.tokens.filter((t) => isTracked(t.symbol) || STABLES.has(t.symbol)).slice(0, 12)).map((t) => (
-                  <div key={t.contract} style={{ display: "flex", justifyContent: "space-between" }}>
+                  <div className="row-between" key={t.contract}>
                     <Asset ticker={t.symbol} />
                     <span className="mono">{fmtAmt(t.balance)}</span>
                   </div>

@@ -105,7 +105,7 @@ export default function ImportPage() {
       {error && <div className="notice notice-danger" role="alert"><Icon name="close" size={16} />{error}</div>}
 
       {table && !mapped && (
-        <Panel tour="mapping" title={<span style={{ display: "inline-flex", gap: 12, alignItems: "center" }}>{file} <span className="badge badge-warn">Unknown layout</span></span>}>
+        <Panel tour="mapping" title={<span className="inline-row gap-3">{file} <span className="badge badge-warn">Unknown layout</span></span>}>
           <div className="stack">
             <p className="small muted">Tell Ledgerline which column is which. Guesses are filled in; check them against the preview below.{table.truncated ? " Only the first 50,000 rows will be read." : ""}</p>
             <div className="mapper">
@@ -134,7 +134,7 @@ export default function ImportPage() {
               )}
             </div>
             {map.typeColumn && distinctTypes.length > 0 && (
-              <div className="stack" style={{ gap: 8 }}>
+              <div className="stack gap-2">
                 <span className="label">What each value means</span>
                 <div className="mapper">
                   {distinctTypes.map((v) => (
@@ -149,7 +149,7 @@ export default function ImportPage() {
                 </div>
               </div>
             )}
-            <div className="table-wrap" style={{ border: "1px solid var(--line)" }}>
+            <div className="table-wrap bordered">
               <table>
                 <thead><tr>{table.headers.slice(0, 8).map((h) => <th key={h}>{h}</th>)}</tr></thead>
                 <tbody>
@@ -170,7 +170,7 @@ export default function ImportPage() {
         <Panel
           tour="preview"
           title={
-            <span style={{ display: "inline-flex", gap: 12, alignItems: "center" }}>
+            <span className="inline-row gap-3">
               {file} <span className="badge badge-accent">{mapped ? "Your column mapping" : FORMAT_NAME[result.format!]}</span>
             </span>
           }
@@ -189,13 +189,13 @@ export default function ImportPage() {
           flush
         >
           {done != null && (
-            <div className="notice notice-ok" style={{ margin: 16 }} role="status">
+            <div className="notice notice-ok m-4" role="status">
               <Icon name="check" size={16} /> Added {done} transaction{done === 1 ? "" : "s"}
               {done < result.txs.length ? ` (${result.txs.length - done} already in the ledger)` : ""}. You can undo this import on the Ledger page.
             </div>
           )}
           {result.skipped.length > 0 && (
-            <div className="notice notice-info" style={{ margin: 16 }}>
+            <div className="notice notice-info m-4">
               <Icon name="eye" size={16} />
               <div>
                 Skipped {result.skipped.length} row{result.skipped.length > 1 ? "s" : ""}:
@@ -204,7 +204,7 @@ export default function ImportPage() {
             </div>
           )}
           {result.txs.some((t) => t.priceUsd == null) && (
-            <div className="notice notice-info" style={{ margin: 16 }}>
+            <div className="notice notice-info m-4">
               <Icon name="bolt" size={16} /> {result.txs.filter((t) => t.priceUsd == null).length} rows have no USD price. After adding, use “Fill missing prices” on the Ledger page.
             </div>
           )}

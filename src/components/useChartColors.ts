@@ -5,10 +5,8 @@ import { useEffect, useState } from "react";
 const VARS = ["--series-1", "--series-2", "--line", "--text-secondary", "--bg-surface", "--danger", "--success"] as const;
 type Colors = Record<(typeof VARS)[number], string>;
 
-const FALLBACK: Colors = {
-  "--series-1": "#07A2AF", "--series-2": "#BE4282", "--line": "#D5D2CD", "--text-secondary": "#5B5851",
-  "--bg-surface": "#FBFAF7", "--danger": "#AC2531", "--success": "#2D7226",
-};
+// Before the real values resolve, hand SVG the variables themselves: no colour is written out here.
+const FALLBACK = Object.fromEntries(VARS.map((v) => [v, `var(${v})`])) as Colors;
 
 export function useChartColors(): Colors {
   const [c, setC] = useState<Colors>(FALLBACK);

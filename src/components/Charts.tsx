@@ -63,7 +63,7 @@ export function BacktestChart({ data, full }: { data: BtPoint[]; full?: BtPoint[
   const xDomain: [number, number] = [Date.parse(all[0].date), Date.parse(all.at(-1)!.date)];
   const yMax = Math.max(...all.map((p) => Math.max(p.dca, p.lump, p.dcaInvested)));
   return (
-    <div className="chart" style={{ height: 340 }} role="img" aria-label="Portfolio value over time, DCA versus lump sum">
+    <div className="chart chart-lg" role="img" aria-label="Portfolio value over time, DCA versus lump sum">
       <ResponsiveContainer>
         <LineChart data={data.map((d) => ({ ...d, t: Date.parse(d.date) }))} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={c["--line"]} vertical={false} />
@@ -77,8 +77,8 @@ export function BacktestChart({ data, full }: { data: BtPoint[]; full?: BtPoint[
               return (
                 <div className="tip">
                   <div className="muted">{fmtDate(p.date)}</div>
-                  <div className="row"><span><i style={{ display: "inline-block", width: 10, height: 2, background: c["--series-1"], marginRight: 6, verticalAlign: "middle" }} />DCA</span><span className="mono">{fmtUsd(p.dca)}</span></div>
-                  <div className="row"><span><i style={{ display: "inline-block", width: 10, height: 2, background: c["--series-2"], marginRight: 6, verticalAlign: "middle" }} />Lump sum</span><span className="mono">{fmtUsd(p.lump)}</span></div>
+                  <div className="row"><span><i className="sw sw-1" />DCA</span><span className="mono">{fmtUsd(p.dca)}</span></div>
+                  <div className="row"><span><i className="sw sw-2" />Lump sum</span><span className="mono">{fmtUsd(p.lump)}</span></div>
                   <div className="row muted"><span>DCA invested</span><span className="mono">{fmtUsd(p.dcaInvested)}</span></div>
                 </div>
               );
