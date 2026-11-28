@@ -69,6 +69,9 @@ export function CommandPalette() {
       go("/wallet", "Wallet explorer", "wallet"),
       go("/backtest", "Backtest DCA vs lump sum", "trend"),
       go("/ledger", "Ledger and imports", "list"),
+      go("/guide", "Guided tool: step by step", "bolt"),
+      go("/why", "Why Ledgerline: market, competitors, FAQ", "globe"),
+      go("/why#faq", "Frequently asked questions", "message"),
       go("/settings", "Settings", "sliders"),
       ...(Object.keys(METHOD_LABEL) as CostMethod[]).map((m) => ({
         id: `m-${m}`,

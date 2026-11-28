@@ -7,7 +7,8 @@ import { useSpot } from "@/components/useSpot";
 import { fmtAmt, fmtDate, fmtUsd } from "@/lib/format";
 import { useLedger } from "@/lib/store";
 import { STABLES } from "@/lib/csv";
-import { walletToTxs, type WalletSummary } from "@/lib/wallet";
+import { PUBLIC_WALLETS } from "@/lib/public-wallets";
+import { isTracked, walletToTxs, type WalletSummary } from "@/lib/wallet";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -41,11 +42,13 @@ export default function WalletPage() {
   const w = data?.wallet;
   const ledgerTxs = w ? walletToTxs(w) : [];
   const ethValue = w && spot.prices.ETH ? w.ethBalance * spot.prices.ETH : undefined;
+  const skipped = w ? new Set(w.transfers.filter((t) => t.direction !== "self" && t.amount > 0 && !STABLES.has(t.asset) && !isTracked(t.asset)).map((t) => t.asset)).size : 0;
+  const [allTokens, setAllTokens] = useState(false);
   const stableValue = w ? w.tokens.filter((t) => STABLES.has(t.symbol)).reduce((s, t) => s + t.balance, 0) : 0;
 
   return (
     <div className="stack-lg">
-      <PageHead title="Wallet explorer" sub="Look up an Ethereum address through Etherscan. On-chain moves are added as transfers between your own wallets." />
+      <PageHead title="Wallet explorer" sub="Look up any Ethereum address with live chain data. Works without an API key. On-chain moves are added as transfers between your own wallets." />
 
       <form
         className="form-row rise"
@@ -73,6 +76,26 @@ export default function WalletPage() {
         </button>
       </form>
 
+      <Panel title="Test it on real public wallets" right={<span className="badge"><Icon name="shield" size={12} /> Published by the organisations</span>}>
+        <div className="stack">
+          <p className="small muted" style={{ margin: 0 }}>These are donation addresses the organisations themselves publish. They are public by design, so they make a safe live test. Each links to the page where the address is published.</p>
+          <div className="pw-grid">
+            {PUBLIC_WALLETS.map((p) => (
+              <div key={p.id} className="pw">
+                <div>
+                  <b>{p.name}</b>
+                  <p className="small muted" style={{ margin: "2px 0 6px" }}>{p.what}</p>
+                  <span className="mono small">{short(p.address)}</span> · <a className="small" href={p.source.url} target="_blank" rel="noreferrer">source</a>
+                </div>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={loading} onClick={() => { setAddress(p.address); lookup(p.address); }}>
+                  <Icon name="search" size={14} /> Look up
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Panel>
+
       {error && <div className="notice notice-danger" role="alert"><Icon name="close" size={16} />{error}</div>}
 
       {w && (
@@ -81,7 +104,7 @@ export default function WalletPage() {
             <div className="notice notice-info"><Icon name="eye" size={16} />Demo wallet with fictional history, so the page works without an API key.</div>
           )}
           <div className="grid grid-4">
-            <Stat className="rise" label="Address" value={short(w.address)} sub={data.source === "demo" ? "Demo" : "Ethereum mainnet"} />
+            <Stat className="rise" label="Address" value={short(w.address)} sub={data.source === "demo" ? "Demo" : `Mainnet via ${data.source === "etherscan" ? "Etherscan" : "Blockscout"}`} />
             <Stat className="rise rise-2" label="ETH balance" value={fmtAmt(w.ethBalance)} sub={ethValue != null ? `≈ ${fmtUsd(ethValue)}` : "–"} />
             <Stat className="rise rise-3" label="Tokens" value={String(w.tokens.length)} sub={stableValue ? `${fmtUsd(stableValue)} in stablecoins` : "From transfer history"} />
             <Stat className="rise rise-4" label="Transfers" value={String(w.transfers.length)} sub="Latest 200 of each kind" />
@@ -146,12 +169,18 @@ export default function WalletPage() {
                   <Asset ticker="ETH" />
                   <span className="mono">{fmtAmt(w.ethBalance)}</span>
                 </div>
-                {w.tokens.map((t) => (
+                {(allTokens ? w.tokens : w.tokens.filter((t) => isTracked(t.symbol) || STABLES.has(t.symbol)).slice(0, 12)).map((t) => (
                   <div key={t.contract} style={{ display: "flex", justifyContent: "space-between" }}>
                     <Asset ticker={t.symbol} />
                     <span className="mono">{fmtAmt(t.balance)}</span>
                   </div>
                 ))}
+                {w.tokens.length > 0 && (
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => setAllTokens((v) => !v)}>
+                    {allTokens ? "Show known tokens only" : `Show all ${w.tokens.length} tokens (includes unsolicited airdrops)`}
+                  </button>
+                )}
+                {skipped > 0 && <p className="small muted">{skipped} unrecognised tokens (usually spam airdrops) are not added to the ledger.</p>}
                 <p className="small muted">Token balances are summed from transfer history, so airdrops or rebasing tokens can differ from the chain.</p>
               </div>
             </Panel>

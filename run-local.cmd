@@ -7,6 +7,8 @@ if not exist node_modules (
   echo Installing packages, first run only...
   call npm ci || (echo Install failed. & pause & exit /b 1)
 )
+rem Stop an older copy of this same app (matched by this folder path) so the new build is the one served.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0stop-old-server.ps1" >nul 2>nul
 echo Building...
 call npm run build || (echo Build failed. & pause & exit /b 1)
 echo Starting on http://localhost:3000  (close this window to stop)

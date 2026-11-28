@@ -1,4 +1,5 @@
 import { STABLES } from "./csv";
+import { COINGECKO_IDS } from "./coins";
 import type { Tx } from "./types";
 
 /** Subset of Etherscan V2 `account/txlist` rows we use */
@@ -11,6 +12,8 @@ export interface EthTx {
   isError?: string;
   gasUsed?: string;
   gasPrice?: string;
+  /** Total fee in wei when the provider reports it directly (Blockscout). */
+  feeWei?: string;
 }
 
 /** Subset of Etherscan V2 `account/tokentx` rows */
@@ -59,7 +62,8 @@ export function summarizeWallet(address: string, ethBalanceWei: string, txs: Eth
     if (t.isError === "1") continue;
     const amount = fromUnits(t.value, 18);
     const d = dir(t.from, t.to ?? "");
-    const feeEth = d !== "in" && t.gasUsed && t.gasPrice ? fromUnits((BigInt(t.gasUsed) * BigInt(t.gasPrice)).toString(), 18) : 0;
+    const feeEth =
+      d === "in" ? 0 : t.feeWei ? fromUnits(t.feeWei, 18) : t.gasUsed && t.gasPrice ? fromUnits((BigInt(t.gasUsed) * BigInt(t.gasPrice)).toString(), 18) : 0;
     if (amount === 0 && feeEth === 0) continue;
     transfers.push({ hash: t.hash, timestamp: iso(t.timeStamp), direction: d, asset: "ETH", amount, counterparty: d === "out" ? t.to : t.from, feeEth });
   }
@@ -86,10 +90,13 @@ export function summarizeWallet(address: string, ethBalanceWei: string, txs: Eth
   };
 }
 
+/** Assets Ledgerline can price. Everything else in a wallet is shown but not imported. */
+export const isTracked = (asset: string) => asset === "ETH" || asset in COINGECKO_IDS;
+
 /** Map wallet transfers to ledger entries. On-chain moves are treated as own-wallet transfers (not taxable). */
 export function walletToTxs(w: WalletSummary): Tx[] {
   return w.transfers
-    .filter((t) => t.direction !== "self" && t.amount > 0 && !STABLES.has(t.asset)) // stablecoins are cash
+    .filter((t) => t.direction !== "self" && t.amount > 0 && !STABLES.has(t.asset) && isTracked(t.asset)) // stablecoins are cash; unpriceable tokens (mostly spam airdrops) are left out
     .map((t, i) => ({
       id: `wallet-${t.hash.slice(0, 10)}-${t.asset}-${i}`,
       timestamp: t.timestamp,

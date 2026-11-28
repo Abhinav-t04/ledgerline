@@ -17,6 +17,8 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/wallet", label: "Wallet", icon: "wallet" },
   { href: "/backtest", label: "Backtest", icon: "trend" },
   { href: "/ledger", label: "Ledger", icon: "list" },
+  { href: "/guide", label: "Guided tool", icon: "bolt" },
+  { href: "/why", label: "Why Ledgerline", icon: "globe" },
   { href: "/settings", label: "Settings", icon: "sliders" },
 ];
 

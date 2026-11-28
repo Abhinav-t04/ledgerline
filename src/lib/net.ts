@@ -1,6 +1,6 @@
 /** Pure helpers behind the server guards (kept framework-free so they can be unit-tested). */
 
-export const ALLOWED_HOSTS = new Set(["api.coingecko.com", "api.etherscan.io", "api.frankfurter.dev"]);
+export const ALLOWED_HOSTS = new Set(["api.coingecko.com", "api.etherscan.io", "eth.blockscout.com", "api.frankfurter.dev"]);
 
 export function assertAllowedUrl(url: string): URL {
   const u = new URL(url);

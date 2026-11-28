@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+- **Why page** with the problem, sourced market figures, a competitor table (unverified prices marked `[needs source]`), what is different, honest limits, a 15-question FAQ and a numbered source list.
+- **Guided tool**: six steps from choosing the country to exporting files, with live data checks and a side-by-side method comparison.
+- **Live wallet data without a key**: Blockscout public API is the default provider; Etherscan is used when a key is set (`WALLET_PROVIDER`).
+- **Real public wallets** on the wallet page (Internet Archive, Protocol Guild, Qubes OS, Ethereum Foundation), each linked to the page where the organisation publishes the address.
+- **Settings rebuilt**: every change confirms with a toast; data-sources panel with a Test connection button per source; backup, restore (validated, undoable) and erase.
+- `/api/status` reports which sources are configured (booleans only).
+- 8 new tests (provider choice, Blockscout mapping, public wallets, backup file).
+
 ## 1.2.0 (2026-11-27)
 
 Interaction and motion layer. Details: [docs/MOTION.md](docs/MOTION.md).

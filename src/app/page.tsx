@@ -73,6 +73,12 @@ export default function Overview() {
             <Link className="btn btn-ghost" href="/import">
               <Icon name="upload" size={16} /> Import a CSV
             </Link>
+            <Link className="btn btn-quiet" href="/guide">
+              <Icon name="arrow-right" size={16} /> Guided tool
+            </Link>
+            <Link className="btn btn-quiet" href="/why">
+              <Icon name="globe" size={16} /> Why this exists
+            </Link>
           </div>
           <div className="feature-row">
             <div className="feature"><Icon name="lock" size={18} /><span><b>Encrypted</b>AES-256 vault on your device</span></div>
