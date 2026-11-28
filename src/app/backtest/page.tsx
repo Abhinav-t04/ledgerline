@@ -102,7 +102,7 @@ export default function BacktestPage() {
     <div className="stack-lg">
       <PageHead title="DCA vs lump sum" sub={`Same money, two plans: all in on day one, or split into equal ${freq} buys. Real daily closes.`} />
 
-      <div className="form-row rise">
+      <div className="form-row rise" data-tour="bt-form">
         <div className="field">
           <label className="label" htmlFor="coin">Coin</label>
           <select id="coin" className="select" value={coin} onChange={(e) => setCoin(e.target.value)}>
@@ -139,6 +139,7 @@ export default function BacktestPage() {
       {ok && (
         <>
           <Panel
+            tour="bt-chart"
             title={`${name}: portfolio value`}
             right={
               <div className="legend" aria-label="Legend">
@@ -149,14 +150,14 @@ export default function BacktestPage() {
             }
           >
             {now && (
-              <div className="race" style={{ marginBottom: 16 }} aria-live="off">
+              <div className="race" style={{ marginBottom: 16 }} aria-live="off" data-tour="bt-race">
                 <div className="race-cell"><span className="label">Day</span><div className="stat-value mono" style={{ fontSize: 18 }}>{fmtDate(now.date)}</div></div>
                 <div className="race-cell"><span className="label" style={{ color: "var(--series-1)" }}>DCA</span><Ticker className="stat-value" value={now.dca} format={(n) => fmtUsd(n)} /><div className="small muted">invested {fmtUsd(now.dcaInvested)}</div></div>
                 <div className="race-cell"><span className="label" style={{ color: "var(--series-2)" }}>Lump sum</span><Ticker className="stat-value" value={now.lump} format={(n) => fmtUsd(n)} /><div className="small muted">invested {fmtUsd(amount)}</div></div>
               </div>
             )}
             <BacktestChart data={shown} full={ok.series} />
-            <div className="player" style={{ margin: "12px -20px -20px" }}>
+            <div className="player" style={{ margin: "12px -20px -20px" }} data-tour="bt-player">
               <button className="btn btn-primary kern-cut btn-sm" onClick={playing ? pause : play} aria-label={playing ? "Pause playback" : "Play the year day by day"}>
                 <Icon name={playing ? "clock" : "bolt"} size={14} /> {playing ? "Pause" : t != null && t < ok.series.length - 1 ? "Resume" : "Play the race"}
               </button>
@@ -174,7 +175,7 @@ export default function BacktestPage() {
           </Panel>
 
           <div className="grid grid-main">
-            <Panel title="Metrics" flush>
+            <Panel tour="bt-metrics" title="Metrics" flush>
               <div className="compare">
                 <div className="h">Metric</div>
                 <div className="h"><i style={{ width: 10, height: 2, background: "var(--series-1)", display: "inline-block" }} />DCA</div>
@@ -192,7 +193,7 @@ export default function BacktestPage() {
                 })}
               </div>
             </Panel>
-            <Panel title="Verdict">
+            <Panel tour="bt-verdict" title="Verdict">
               <div className="stack">
                 <span className={`badge ${ok.winner === "dca" ? "badge-accent" : ""}`} style={{ alignSelf: "flex-start" }}>
                   {ok.winner === "tie" ? "Tie" : ok.winner === "dca" ? "DCA came out ahead" : "Lump sum came out ahead"}

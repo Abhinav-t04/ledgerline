@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 };
 
 // Apply saved theme before paint to avoid a flash
-const themeScript = `try{var t=localStorage.getItem("ledgerline.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+// and mark the page when the one-time opening animation has already played
+const themeScript = `try{var d=document.documentElement,t=localStorage.getItem("ledgerline.theme");if(t)d.dataset.theme=t;if(localStorage.getItem("ledgerline.intro")==="1")d.dataset.intro="seen"}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Per-request CSP nonce from src/proxy.ts; the inline theme script must carry it to run

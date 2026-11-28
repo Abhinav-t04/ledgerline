@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { quiet } from "./quiet";
+
+test.beforeEach(async ({ page }) => {
+  await quiet(page);
+});
 
 test("why page: sections, FAQ opens, sources linked", async ({ page }) => {
   await page.goto("/why");

@@ -86,7 +86,7 @@ export default function WhyPage() {
             </table>
           </div>
         </Panel>
-        <p className="small muted">Prices change often and some sources disagree by a few dollars. They come from vendor pages and review sites in the source list, read on 28 Nov 2026. TaxBit has no consumer price on record. Check each vendor's pricing page before relying on a figure.</p>
+        <p className="small muted">Prices change often and some sources disagree by a few dollars. They come from vendor pages and review sites in the source list, read on 28 Nov 2026. Check each vendor's pricing page before relying on a figure.</p>
       </section>
 
       <section id="different" className="stack">

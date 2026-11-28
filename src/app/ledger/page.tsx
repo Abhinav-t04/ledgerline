@@ -72,7 +72,7 @@ export default function LedgerPage() {
         sub="Every transaction from every source, in one place."
         actions={
           <>
-            <button className="btn btn-ghost" onClick={loadSample}><Icon name="bolt" size={16} /> Reload sample</button>
+            <button className="btn btn-ghost" data-tour="reload-sample" onClick={loadSample}><Icon name="bolt" size={16} /> Reload sample</button>
             {confirmClear ? (
               <>
                 <button className="btn btn-ghost" onClick={() => setConfirmClear(false)}>Keep</button>
@@ -81,14 +81,14 @@ export default function LedgerPage() {
                 </button>
               </>
             ) : (
-              <button className="btn btn-quiet" onClick={() => setConfirmClear(true)} disabled={!txs.length}><Icon name="trash" size={16} /> Clear</button>
+              <button className="btn btn-quiet" data-tour="clear" onClick={() => setConfirmClear(true)} disabled={!txs.length}><Icon name="trash" size={16} /> Clear</button>
             )}
           </>
         }
       />
 
       {(missing.targets.length > 0 || missing.unsupported.length > 0) && (
-        <div className="notice notice-warn" role="status">
+        <div className="notice notice-warn" role="status" data-tour="missing-prices">
           <Icon name="bolt" size={16} />
           <div style={{ flex: 1 }}>
             <strong>{missing.targets.length} transaction{missing.targets.length === 1 ? " is" : "s are"} missing a USD price</strong>, usually crypto-to-crypto trades. Without one, the sale is skipped or its cost counts as zero.
@@ -106,7 +106,7 @@ export default function LedgerPage() {
       {fillMsg && <div className={`notice notice-${fillMsg.tone}`} role="status"><Icon name="check" size={16} />{fillMsg.text}</div>}
 
       {batches.length > 0 && (
-        <Panel title="Imports" right={<span className="small muted">Undo a whole import in one go</span>} flush>
+        <Panel tour="imports" title="Imports" right={<span className="small muted">Undo a whole import in one go</span>} flush>
           <div className="table-wrap">
             <table>
               <thead><tr><th>Imported</th><th>File or source</th><th className="num">Transactions</th><th><span className="sr-only">Undo</span></th></tr></thead>
@@ -129,7 +129,7 @@ export default function LedgerPage() {
         </Panel>
       )}
 
-      <div className="form-row rise">
+      <div className="form-row rise" data-tour="filters">
         <div className="field" style={{ flex: "1 1 260px" }}>
           <label className="label" htmlFor="q">Search</label>
           <input id="q" className="input" placeholder="Asset, type or note" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -140,7 +140,7 @@ export default function LedgerPage() {
         </div>
       </div>
 
-      <Panel title={`${rows.length} transactions`} flush>
+      <Panel tour="tx-table" title={`${rows.length} transactions`} flush>
         <div className="table-wrap">
           <table>
             <thead>

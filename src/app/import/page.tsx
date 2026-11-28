@@ -86,7 +86,7 @@ export default function ImportPage() {
       <PageHead
         title="Import"
         sub="Files are read in your browser. Nothing is uploaded. Each import can be undone from the Ledger page."
-        actions={<button className="btn btn-ghost" onClick={template}><Icon name="file" size={16} /> Template</button>}
+        actions={<button className="btn btn-ghost" data-tour="template" onClick={template}><Icon name="file" size={16} /> Template</button>}
       />
 
       <label
@@ -105,7 +105,7 @@ export default function ImportPage() {
       {error && <div className="notice notice-danger" role="alert"><Icon name="close" size={16} />{error}</div>}
 
       {table && !mapped && (
-        <Panel title={<span style={{ display: "inline-flex", gap: 12, alignItems: "center" }}>{file} <span className="badge badge-warn">Unknown layout</span></span>}>
+        <Panel tour="mapping" title={<span style={{ display: "inline-flex", gap: 12, alignItems: "center" }}>{file} <span className="badge badge-warn">Unknown layout</span></span>}>
           <div className="stack">
             <p className="small muted">Tell Ledgerline which column is which. Guesses are filled in; check them against the preview below.{table.truncated ? " Only the first 50,000 rows will be read." : ""}</p>
             <div className="mapper">
@@ -168,6 +168,7 @@ export default function ImportPage() {
 
       {result && (
         <Panel
+          tour="preview"
           title={
             <span style={{ display: "inline-flex", gap: 12, alignItems: "center" }}>
               {file} <span className="badge badge-accent">{mapped ? "Your column mapping" : FORMAT_NAME[result.format!]}</span>
@@ -177,7 +178,7 @@ export default function ImportPage() {
             done == null ? (
               <div className="actions">
                 {mapped && <button className="btn btn-quiet" onClick={() => setMapped(false)}>Edit mapping</button>}
-                <button className="btn btn-primary kern-cut" disabled={!result.txs.length} onClick={() => commit(result)}>
+                <button className="btn btn-primary kern-cut" data-tour="commit" disabled={!result.txs.length} onClick={() => commit(result)}>
                   <Icon name="plus" size={16} /> Add {result.txs.length} to ledger
                 </button>
               </div>

@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { quiet } from "./quiet";
 
 const COINBASE = `ID,Timestamp,Transaction Type,Asset,Quantity Transacted,Price Currency,Price at Transaction,Subtotal,Total (inclusive of fees and/or spread),Fees and/or Spread,Notes
 a1,2026-02-02 10:00:00 UTC,Buy,BTC,0.02,USD,$78000.00,$1560.00,$1575.00,$15.00,`;
 
 test.beforeEach(async ({ page }) => {
+  await quiet(page);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));

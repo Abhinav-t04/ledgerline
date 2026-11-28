@@ -117,7 +117,7 @@ function DataSources() {
     },
   ];
   return (
-    <Panel title="Data sources" right={status ? <span className="badge badge-up">Live data on</span> : undefined} flush>
+    <Panel tour="sources" title="Data sources" right={status ? <span className="badge badge-up">Live data on</span> : undefined} flush>
       {rows.map((r) => {
         const pr = probes[r.id];
         return (
@@ -131,7 +131,7 @@ function DataSources() {
                 </p>
               )}
             </div>
-            <button className="btn btn-ghost btn-sm" disabled={pr?.state === "running"} onClick={() => run(r.id, r.url, r.check)}>
+            <button className="btn btn-ghost btn-sm" data-tour="test-conn" disabled={pr?.state === "running"} onClick={() => run(r.id, r.url, r.check)}>
               <Icon name="bolt" size={14} /> Test connection
             </button>
           </div>
@@ -174,13 +174,13 @@ function YourData() {
     toast({ tone: "ok", text: `Restored ${r.data.txs.length} transactions.`, action: { label: "Undo", run: () => restore(before) } });
   };
   return (
-    <Panel title="Your data" flush>
+    <Panel tour="yourdata" title="Your data" flush>
       <div className="setting">
         <div>
           <b>Back up</b>
           <p>Saves your transactions and settings to one JSON file on your computer. Keep it somewhere safe: it is not encrypted.</p>
         </div>
-        <button className="btn btn-ghost" onClick={download} disabled={!txs.length}><Icon name="download" size={16} /> Download backup</button>
+        <button className="btn btn-ghost" data-tour="backup" onClick={download} disabled={!txs.length}><Icon name="download" size={16} /> Download backup</button>
       </div>
       <div className="setting">
         <div>
@@ -190,7 +190,7 @@ function YourData() {
         </div>
         <>
           <input ref={file} type="file" accept="application/json,.json" hidden aria-label="Backup file" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-          <button className="btn btn-ghost" onClick={() => file.current?.click()}><Icon name="upload" size={16} /> Choose backup file</button>
+          <button className="btn btn-ghost" data-tour="restore" onClick={() => file.current?.click()}><Icon name="upload" size={16} /> Choose backup file</button>
         </>
       </div>
       <div className="setting">
@@ -226,7 +226,7 @@ export default function SettingsPage() {
     <div className="stack-lg">
       <PageHead title="Settings" sub="How gains are calculated, which country's rules apply, and how your data is protected." />
 
-      <Panel title="Calculation" flush>
+      <Panel tour="calc" title="Calculation" flush>
         <div className="setting">
           <div>
             <b>Cost-basis method</b>
@@ -260,6 +260,7 @@ export default function SettingsPage() {
       </Panel>
 
       <Panel
+        tour="security"
         title="Security"
         right={encrypted ? <span className="badge badge-up"><Icon name="lock" size={12} /> Encrypted</span> : <span className="badge badge-warn">Not encrypted</span>}
         flush
@@ -343,7 +344,7 @@ export default function SettingsPage() {
 
       <YourData />
 
-      <Panel title="What leaves your device">
+      <Panel tour="leaves" title="What leaves your device">
         <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
           <li>Coin names (e.g. BTC) for live prices, and coin + date for missing prices, sent to this app&apos;s server, which asks CoinGecko.</li>
           <li>A wallet address you look up, sent to Blockscout (or Etherscan if you add a key) through this app&apos;s server.</li>

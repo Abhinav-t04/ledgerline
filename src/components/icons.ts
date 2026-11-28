@@ -1,5 +1,6 @@
 // Generated from Kern icons v0.3 (geometric line set, 24px grid, 1.75 stroke).
 export const ICONS = {
+  "help": "<path d=\"M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.6V17\"/>",
   "grid": "<path d=\"M4 4H11V11H4ZM13 4H17L20 7V11H13ZM4 13H11V20H4ZM13 13H20V20H13Z\"/>",
   "upload": "<path d=\"M12 16V5M7 10L12 5L17 10M4 20H20\"/>",
   "wallet": "<path d=\"M4 6H17V9M4 6V20H20V9H4M15 14.5H17\"/>",

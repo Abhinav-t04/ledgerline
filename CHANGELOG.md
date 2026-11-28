@@ -1,8 +1,16 @@
 # Changelog
 
+## 1.4.0
+
+- **Guided tour** that points at every number, column and button and says what it does. It runs by itself the first time you open each page (the app frame first), and can be replayed from **Help and tour** in the menu, the `?` key or the command palette. Options: tour this page, walk through the whole app, explore with sample data, reset what has been shown.
+- **Opening animation plays once.** After the first visit the hero, rising tiles, rolling numbers and page fades are skipped; actions you take (changing a method, opening a sale) still animate. Reset from Help and tour.
+- **Logo goes home**: the Ledgerline logo returns to the Overview, and scrolls to the top when you are already there.
+- **Layout for any screen**: content centres and widens on large monitors, the menu fits short laptop screens, big amounts scale instead of being cut off, headings scale with the screen, touch targets grow on touch screens, and the icon-only menu on small screens keeps its names for screen readers.
+- Removed TaxBit from the competitor table (no public consumer price to cite).
+
 ## 1.3.0
 
-- **Why page** with the problem, sourced market figures, a competitor table (sourced prices; TaxBit marked `[needs source]`), what is different, honest limits, a 15-question FAQ and a numbered source list.
+- **Why page** with the problem, sourced market figures, a competitor table (sourced prices; TaxBit removed, no public consumer price), what is different, honest limits, a 15-question FAQ and a numbered source list.
 - **Guided tool**: six steps from choosing the country to exporting files, with live data checks and a side-by-side method comparison.
 - **Live wallet data without a key**: Blockscout public API is the default provider; Etherscan is used when a key is set (`WALLET_PROVIDER`).
 - **Real public wallets** on the wallet page (Internet Archive, Protocol Guild, Qubes OS, Ethereum Foundation), each linked to the page where the organisation publishes the address.

@@ -62,25 +62,25 @@ export default function Overview() {
       <div className="panel hero-grid">
         <div className="stack" style={{ gap: 20 }}>
           <span className="label">Private crypto gains and tax</span>
-          <h2 style={{ font: "600 44px/48px var(--font-display)", letterSpacing: "-0.03em", maxWidth: "14ch" }}>Every trade, one ledger, real gains.</h2>
-          <p className="muted" style={{ maxWidth: "48ch", fontSize: 17, lineHeight: "26px" }}>
+          <h2 className="hero-title">Every trade, one ledger, real gains.</h2>
+          <p className="muted hero-lead">
             Bring in exchange files and wallets. See what each sale really made, lot by lot, under the method and country rules you choose. Everything stays in this browser, encrypted if you like.
           </p>
           <div className="actions">
-            <button className="btn btn-primary kern-cut" onClick={loadSample}>
+            <button className="btn btn-primary kern-cut" data-tour="hero-sample" onClick={loadSample}>
               <Icon name="bolt" size={16} /> Load sample portfolio
             </button>
-            <Link className="btn btn-ghost" href="/import">
+            <Link className="btn btn-ghost" data-tour="hero-import" href="/import">
               <Icon name="upload" size={16} /> Import a CSV
             </Link>
-            <Link className="btn btn-quiet" href="/guide">
+            <Link className="btn btn-quiet" data-tour="hero-guide" href="/guide">
               <Icon name="arrow-right" size={16} /> Guided tool
             </Link>
-            <Link className="btn btn-quiet" href="/why">
+            <Link className="btn btn-quiet" data-tour="hero-why" href="/why">
               <Icon name="globe" size={16} /> Why this exists
             </Link>
           </div>
-          <div className="feature-row">
+          <div className="feature-row" data-tour="hero-features">
             <div className="feature"><Icon name="lock" size={18} /><span><b>Encrypted</b>AES-256 vault on your device</span></div>
             <div className="feature"><Icon name="layers" size={18} /><span><b>Explained</b>Every sale traced to its lots</span></div>
             <div className="feature"><Icon name="globe" size={18} /><span><b>India-ready</b>s.115BBH and Schedule VDA</span></div>
@@ -114,10 +114,10 @@ export default function Overview() {
                 { value: "avg", label: "Avg", title: METHOD_LABEL.avg },
               ]}
             />
-            <button className="btn btn-ghost" onClick={() => setShowCompare((s) => !s)} aria-expanded={showCompare}>
+            <button className="btn btn-ghost" data-tour="compare" onClick={() => setShowCompare((s) => !s)} aria-expanded={showCompare}>
               <Icon name="bars" size={16} /> Compare methods
             </button>
-            <button className="btn btn-ghost" onClick={() => download(`ledgerline-disposals-${settings.method}.csv`, disposalsToCsv(fifo.disposals))} disabled={!fifo.disposals.length}>
+            <button className="btn btn-ghost" data-tour="gains-csv" onClick={() => download(`ledgerline-disposals-${settings.method}.csv`, disposalsToCsv(fifo.disposals))} disabled={!fifo.disposals.length}>
               <Icon name="download" size={16} /> Gains CSV
             </button>
           </>
@@ -125,14 +125,14 @@ export default function Overview() {
       />
 
       <div className="grid grid-4">
-        <Stat className="rise" label="Realized gain" num={realized} format={(n) => fmtSignedMoney(n, currency)} signed={realized} sub={currency === "USD" ? `Short ${signed(fifo.shortTermGain)} · Long ${signed(fifo.longTermGain)}` : `${fifo.disposals.length} sales`} />
-        <Stat className="rise rise-2" label="Unrealized gain" loading={spot.loading && !Object.keys(spot.prices).length} num={unreal} format={(n) => fmtSignedMoney(n, currency)} signed={unreal} sub={basisNow ? `${fmtPct(((unreal ?? 0) / basisNow) * 100)} on ${fmtMoney(basisNow, currency, true)} cost` : "No priced holdings"} />
-        <Stat className="rise rise-3" label="Holdings value" loading={spot.loading && !Object.keys(spot.prices).length} num={valueNow} format={(n) => fmtMoney(n, currency, true)} sub={spot.loading ? "Fetching prices…" : spot.source === "live" ? "Live prices · CoinGecko" : "Snapshot prices"} />
-        <Stat className="rise rise-4" label="Income · fees" num={conv(fifo.income)} format={(n) => fmtMoney(n, currency)} sub={`${money(fifo.feesPaid)} paid in fees`} />
+        <Stat tour="stat-realized" className="rise" label="Realized gain" num={realized} format={(n) => fmtSignedMoney(n, currency)} signed={realized} sub={currency === "USD" ? `Short ${signed(fifo.shortTermGain)} · Long ${signed(fifo.longTermGain)}` : `${fifo.disposals.length} sales`} />
+        <Stat tour="stat-unrealized" className="rise rise-2" label="Unrealized gain" loading={spot.loading && !Object.keys(spot.prices).length} num={unreal} format={(n) => fmtSignedMoney(n, currency)} signed={unreal} sub={basisNow ? `${fmtPct(((unreal ?? 0) / basisNow) * 100)} on ${fmtMoney(basisNow, currency, true)} cost` : "No priced holdings"} />
+        <Stat tour="stat-value" className="rise rise-3" label="Holdings value" loading={spot.loading && !Object.keys(spot.prices).length} num={valueNow} format={(n) => fmtMoney(n, currency, true)} sub={spot.loading ? "Fetching prices…" : spot.source === "live" ? "Live prices · CoinGecko" : "Snapshot prices"} />
+        <Stat tour="stat-income" className="rise rise-4" label="Income · fees" num={conv(fifo.income)} format={(n) => fmtMoney(n, currency)} sub={`${money(fifo.feesPaid)} paid in fees`} />
       </div>
 
       {showCompare && (
-        <Panel title="Same trades, four methods" right={<span className="small muted">Realized, all years, USD</span>} flush>
+        <Panel tour="compare-panel" title="Same trades, four methods" right={<span className="small muted">Realized, all years, USD</span>} flush>
           <div className="table-wrap">
             <table>
               <thead>
@@ -167,13 +167,14 @@ export default function Overview() {
 
       {report && (
         <Panel
+          tour="india"
           title={`India · VDA tax, FY ${report.fy}`}
           right={
             <div className="actions">
               <select className="select" style={{ width: "auto", height: 34 }} value={fy} onChange={(e) => setFy(e.target.value)} aria-label="Financial year">
                 {(fys.length ? fys : [fy]).map((f) => <option key={f} value={f}>FY {f}</option>)}
               </select>
-              <button className="btn btn-ghost btn-sm" disabled={!report.rows.length} onClick={() => download(`schedule-vda-FY${report.fy}.csv`, scheduleVdaCsv(report.rows))}>
+              <button className="btn btn-ghost btn-sm" data-tour="india-csv" disabled={!report.rows.length} onClick={() => download(`schedule-vda-FY${report.fy}.csv`, scheduleVdaCsv(report.rows))}>
                 <Icon name="download" size={14} /> Schedule VDA CSV
               </button>
             </div>
@@ -209,7 +210,7 @@ export default function Overview() {
       )}
 
       {fifo.warnings.length > 0 && (
-        <div className="notice notice-warn" role="status">
+        <div className="notice notice-warn" role="status" data-tour="warnings">
           <Icon name="shield" size={16} />
           <div>
             <strong>{fifo.warnings.length} {fifo.warnings.length > 1 ? "items need" : "item needs"} a look</strong>
@@ -222,10 +223,10 @@ export default function Overview() {
       )}
 
       <div className="grid grid-main">
-        <Panel title="Realized gain over time" right={<span className="small muted">{fifo.disposals.length} sales</span>}>
+        <Panel tour="chart" title="Realized gain over time" right={<span className="small muted">{fifo.disposals.length} sales</span>}>
           {series.length ? <RealizedChart data={series} currency={currency} /> : <p className="muted">No sales yet. Gains appear here once you sell.</p>}
         </Panel>
-        <Panel title="Allocation">
+        <Panel tour="allocation" title="Allocation">
           <div className="stack">
             {u.rows.map((h) => {
               const share = h.value != null ? (h.value / total) * 100 : 0;
@@ -246,9 +247,10 @@ export default function Overview() {
       </div>
 
       <Panel
+        tour="holdings"
         title="Holdings"
         right={
-          <button className="btn btn-quiet btn-sm" onClick={() => download("ledgerline-holdings.csv", holdingsToCsv(u.rows))}>
+          <button className="btn btn-quiet btn-sm" data-tour="export-holdings" onClick={() => download("ledgerline-holdings.csv", holdingsToCsv(u.rows))}>
             <Icon name="download" size={14} /> Export holdings
           </button>
         }
@@ -284,7 +286,7 @@ export default function Overview() {
         </div>
       </Panel>
 
-      <Panel title="Sales" right={<span className="small muted">Click a sale to see which lots it used</span>} flush>
+      <Panel tour="sales" title="Sales" right={<span className="small muted">Click a sale to see which lots it used</span>} flush>
         <div className="table-wrap">
           <table>
             <thead>

@@ -190,9 +190,9 @@ export default function GuidePage() {
       </AnimatePresence>
 
       <div className="actions" style={{ justifyContent: "space-between" }}>
-        <button className="btn btn-quiet" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Back</button>
+        <button className="btn btn-quiet" data-tour="g-back" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Back</button>
         {step < STEPS.length - 1 ? (
-          <button className="btn btn-primary kern-cut" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>
+          <button className="btn btn-primary kern-cut" data-tour="g-next" onClick={() => setStep((s) => s + 1)} disabled={!canNext}>
             Next: {STEPS[step + 1]} <Icon name="arrow-right" size={16} />
           </button>
         ) : (

@@ -52,6 +52,7 @@ export default function WalletPage() {
 
       <form
         className="form-row rise"
+        data-tour="lookup-form"
         onSubmit={(e) => {
           e.preventDefault();
           lookup(address);
@@ -67,6 +68,7 @@ export default function WalletPage() {
         <button
           type="button"
           className="btn btn-ghost"
+          data-tour="demo"
           onClick={() => {
             setAddress("demo");
             lookup("demo");
@@ -76,7 +78,7 @@ export default function WalletPage() {
         </button>
       </form>
 
-      <Panel title="Test it on real public wallets" right={<span className="badge"><Icon name="shield" size={12} /> Published by the organisations</span>}>
+      <Panel tour="public" title="Test it on real public wallets" right={<span className="badge"><Icon name="shield" size={12} /> Published by the organisations</span>}>
         <div className="stack">
           <p className="small muted" style={{ margin: 0 }}>These are donation addresses the organisations themselves publish. They are public by design, so they make a safe live test. Each links to the page where the address is published.</p>
           <div className="pw-grid">
@@ -104,19 +106,20 @@ export default function WalletPage() {
             <div className="notice notice-info"><Icon name="eye" size={16} />Demo wallet with fictional history, so the page works without an API key.</div>
           )}
           <div className="grid grid-4">
-            <Stat className="rise" label="Address" value={short(w.address)} sub={data.source === "demo" ? "Demo" : `Mainnet via ${data.source === "etherscan" ? "Etherscan" : "Blockscout"}`} />
-            <Stat className="rise rise-2" label="ETH balance" value={fmtAmt(w.ethBalance)} sub={ethValue != null ? `≈ ${fmtUsd(ethValue)}` : "–"} />
-            <Stat className="rise rise-3" label="Tokens" value={String(w.tokens.length)} sub={stableValue ? `${fmtUsd(stableValue)} in stablecoins` : "From transfer history"} />
-            <Stat className="rise rise-4" label="Transfers" value={String(w.transfers.length)} sub="Latest 200 of each kind" />
+            <Stat tour="w-address" className="rise" label="Address" value={short(w.address)} sub={data.source === "demo" ? "Demo" : `Mainnet via ${data.source === "etherscan" ? "Etherscan" : "Blockscout"}`} />
+            <Stat tour="w-eth" className="rise rise-2" label="ETH balance" value={fmtAmt(w.ethBalance)} sub={ethValue != null ? `≈ ${fmtUsd(ethValue)}` : "–"} />
+            <Stat tour="w-tokens" className="rise rise-3" label="Tokens" value={String(w.tokens.length)} sub={stableValue ? `${fmtUsd(stableValue)} in stablecoins` : "From transfer history"} />
+            <Stat tour="w-transfers" className="rise rise-4" label="Transfers" value={String(w.transfers.length)} sub="Latest 200 of each kind" />
           </div>
 
           <div className="grid grid-main">
             <Panel
+              tour="transfers"
               title="Transfers"
               flush
               right={
                 added == null ? (
-                  <button className="btn btn-primary kern-cut btn-sm" disabled={!ledgerTxs.length} onClick={() => {
+                  <button className="btn btn-primary kern-cut btn-sm" data-tour="add-wallet" disabled={!ledgerTxs.length} onClick={() => {
                       const before = snapshot();
                       const n = add(ledgerTxs, { label: `Wallet ${short(w.address)}`, source: "wallet" });
                       setAdded(n);
@@ -163,7 +166,7 @@ export default function WalletPage() {
                 </table>
               </div>
             </Panel>
-            <Panel title="Token balances">
+            <Panel tour="tokens" title="Token balances">
               <div className="stack">
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <Asset ticker="ETH" />

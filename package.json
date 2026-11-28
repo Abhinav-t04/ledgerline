@@ -1,6 +1,6 @@
 {
   "name": "ledgerline",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Crypto PnL, FIFO tax and DCA backtests (Resume Project 1)",
   "scripts": {
     "dev": "next dev",

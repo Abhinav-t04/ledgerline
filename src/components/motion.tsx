@@ -1,6 +1,7 @@
 "use client";
 import { animate, MotionConfig, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { useIntroSeen } from "@/lib/intro";
 
 /**
  * Motion foundation. Durations and easings mirror Kern's tokens (fast 120ms, base 200ms, slow 320ms, page 480ms).
@@ -41,6 +42,7 @@ export function Ticker({ value, format, className }: { value: number | undefined
   const from = useRef<number | null>(null);
   const reduce = useReducedMotion();
   const inView = useInView(ref, { once: true });
+  const seen = useIntroSeen();
 
   useEffect(() => {
     const el = ref.current;
@@ -50,7 +52,8 @@ export function Ticker({ value, format, className }: { value: number | undefined
       from.current = null;
       return;
     }
-    const start = from.current ?? (inView ? 0 : value);
+    // First paint of a page after the opening animation has played: show the number, do not count up from zero
+    const start = from.current ?? (inView && !seen ? 0 : value);
     from.current = value;
     if (reduce || start === value || !inView) {
       el.textContent = format(value);

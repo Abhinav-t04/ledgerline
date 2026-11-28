@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { quiet } from "./quiet";
+
+test.beforeEach(async ({ page }) => {
+  await quiet(page);
+});
 
 test("settings: every control changes something and persists", async ({ page }) => {
   const errors: string[] = [];

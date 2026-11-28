@@ -92,6 +92,9 @@ export function CommandPalette() {
         keywords: "india inr vda tax country",
         run: () => setSettings({ region: settings.region === "india" ? "standard" : "india" }),
       },
+      { id: "help", label: "Help and tour", group: "Help", icon: "help", keywords: "guide explain how docs", run: () => window.dispatchEvent(new Event("ledgerline:help")) },
+      { id: "tour-page", label: "Replay the tour of this page", group: "Help", icon: "help", keywords: "walkthrough explain buttons", run: () => window.dispatchEvent(new CustomEvent("ledgerline:tour", { detail: { mode: "page" } })) },
+      { id: "tour-all", label: "Walk through the whole app", group: "Help", icon: "arrow-right", keywords: "tour onboarding tutorial", run: () => window.dispatchEvent(new CustomEvent("ledgerline:tour", { detail: { mode: "walk" } })) },
       { id: "theme", label: "Toggle light or dark theme", group: "View", icon: "eye", keywords: "dark light mode", run: () => toggleTheme() },
       { id: "sample", label: "Load sample portfolio", group: "Data", icon: "bolt", keywords: "demo", run: () => { loadSample(); router.push("/"); toast({ tone: "ok", text: "Sample portfolio loaded" }); } },
     ];

@@ -4,7 +4,7 @@ import { Skeleton, Ticker } from "./motion";
 
 export function PageHead({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
   return (
-    <header className="page-head rise">
+    <header className="page-head rise" data-tour="head">
       <div>
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
@@ -14,9 +14,9 @@ export function PageHead({ title, sub, actions }: { title: string; sub?: string;
   );
 }
 
-export function Panel({ title, right, children, className = "", flush }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) {
+export function Panel({ title, right, children, className = "", flush, tour }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; flush?: boolean; tour?: string }) {
   return (
-    <section className={`panel ${className}`}>
+    <section className={`panel ${className}`} data-tour={tour}>
       {title && (
         <div className="panel-head">
           <h2>{title}</h2>
@@ -29,7 +29,7 @@ export function Panel({ title, right, children, className = "", flush }: { title
 }
 
 export function Stat({
-  label, value, sub, signed, className = "", num, format, loading,
+  label, value, sub, signed, className = "", num, format, loading, tour,
 }: {
   label: string;
   value?: string;
@@ -40,9 +40,10 @@ export function Stat({
   num?: number;
   format?: (n: number) => string;
   loading?: boolean;
+  tour?: string;
 }) {
   return (
-    <div className={`panel stat ${className}`}>
+    <div className={`panel stat ${className}`} data-tour={tour}>
       <span className="label">{label}</span>
       {loading ? (
         <Skeleton width="70%" height={36} />
